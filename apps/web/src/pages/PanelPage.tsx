@@ -41,13 +41,13 @@ export function PanelPage() {
         <Stat label="Rating de crédito" value={c.creditRating ?? 'Sem rating'} />
       </div>
 
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
-        <h2 className="font-semibold">Seu terreno ainda está vazio</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Terrenos e construção de prédios chegam na próxima fase. Por enquanto, sua empresa já está registrada e com o
-          capital inicial do reino.
-        </p>
-      </div>
+      <Link
+        to={`/empresa/${c.id}/terrenos`}
+        className="block rounded-2xl bg-slate-900 p-5 text-white shadow-sm hover:bg-slate-800"
+      >
+        <p className="font-semibold">Terrenos e prédios →</p>
+        <p className="mt-1 text-sm text-slate-300">Construa, melhore e gerencie seus prédios.</p>
+      </Link>
 
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
         <h2 className="font-semibold">Alertas</h2>

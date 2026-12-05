@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Db } from '../db/db.module';
+import { ConstructionService } from '../construction/construction.service';
 
 export interface CompanyView {
   id: string;
@@ -49,7 +50,10 @@ export function toCompanyView(row: CompanyRow): CompanyView {
 
 @Injectable()
 export class CompaniesService {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly construction: ConstructionService,
+  ) {}
 
   async listMine(userId: string): Promise<CompanyView[]> {
     const { rows } = await this.db.query<CompanyRow>(
@@ -96,6 +100,7 @@ export class CompaniesService {
            VALUES ($1, 'capital_inicial', $2, $2, $3)`,
           [companyId, capital, JSON.stringify({ realmId })],
         );
+        await this.construction.initializeCompanyAssets(client, companyId);
         return companyId;
       });
       return this.getMine(userId, id);

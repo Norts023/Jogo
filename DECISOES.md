@@ -57,3 +57,15 @@ Registro das decisões tomadas. Cada item: decisão, motivo e o que muda se for 
 ## D-013 — Docker
 - **Decisão:** `docker-compose.yml` com Postgres 16, Redis 7, API e front (nginx com proxy `/api`). Redis ainda não é usado; já sobe para as filas da fase 3.
 - **Status:** os Dockerfiles e o compose foram escritos mas **não foram executados** nesta sessão (o daemon Docker não estava acessível). Validar com `docker compose up --build`.
+
+## D-014 — Terrenos e prédios (fase 2)
+- **Terrenos:** 4 terrenos iniciais. Máximo liberado = 4 + 2 por nível da empresa. Extras custam R$ 10.000 e crescem 1,5x a cada extra. Como o nível ainda não sobe (depende do valor da empresa, fase 3), hoje ninguém passa de 4 terrenos; o endpoint e os testes usam nível 2 forçado.
+- **Catálogo de prédios** em tabela `building_types` (8 tipos, uma por categoria principal). Editável no banco; painel admin na fase 11.
+- **Construção, upgrade e demolição** são *jobs por timestamp*: `construction_jobs` guarda `starts_at` e `ends_at`. A conclusão é resolvida de forma preguiçosa (`settle`), toda vez que a empresa é tocada, dentro de transação com a empresa travada. Não há loop por segundo. Um job agendado (sweep) pode ser adicionado depois sem mudar o modelo.
+- **Um job ativo por prédio** (índice único parcial), então não há duas obras no mesmo prédio.
+- **Upgrade:** custo = base × nível atual × fator (`multiplicadorUpgradePorNivel` em `config/balance.json`). 1→2 custa 1x; 2→3 custa 2x. Tempo escala do mesmo jeito. Nível máximo 10.
+- **Demolição:** devolve 50% do dinheiro investido (`invested_cents` acumulado em construção e upgrades). Materiais não voltam. Não é possível demolir com obra ativa.
+- **Materiais** entram como `resources` (tijolos, tábuas, concreto) e `inventory` por qualidade (Q0..Q12, só Q0 em uso). Toda movimentação de estoque grava em `inventory_movements`. Kit inicial: 200 tijolos, 200 tábuas, 100 concreto (`config/balance.json`).
+- **Locks:** toda operação econômica trava a linha da empresa (`lockCompany`, FOR UPDATE) antes de tocar em caixa, estoque ou prédio. Essa é a ordem de locks do sistema. Por isso `debitMaterials` não usa FOR UPDATE próprio (não é permitido no lado nulo de um LEFT JOIN).
+- **Salários dos prédios** são armazenados (`salary_per_hour_cents`), mas **não são cobrados ainda**. A cobrança acontece com a produção, na fase 3 (seção 3.5 do prompt).
+- **Invariante testada:** a soma do ledger de cada empresa é igual ao caixa, inclusive após construções, upgrades, demolições e compras de terreno, e sob concorrência.

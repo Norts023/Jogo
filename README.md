@@ -1,7 +1,7 @@
 # Império S.A.
 
 Jogo de navegador, multiplayer e persistente, de gestão de empresas em tempo real.
-Este README cobre a **Fase 1 (Fundação)**. Veja `ROADMAP.md` e `DECISOES.md`.
+Este README cobre as **Fases 1 e 2 (Fundação, Terrenos e construção)**. Veja `ROADMAP.md` e `DECISOES.md`.
 
 ## Estrutura
 
@@ -60,6 +60,12 @@ O e2e cria/limpa dados nas tabelas de usuários, empresas e ledger. Use um banco
 | GET | `/api/companies` | Bearer | Empresas do usuário |
 | POST | `/api/companies` | Bearer | Funda empresa `{ realmSlug, name }` |
 | GET | `/api/companies/:id` | Bearer | Detalhe (404 se não for sua) |
+| GET | `/api/companies/:id/map` | Bearer | Terrenos, prédios, jobs em andamento, estoque e compra de terreno |
+| POST | `/api/companies/:id/land-slots` | Bearer | Compra o próximo terreno (limitado pelo nível) |
+| POST | `/api/companies/:id/buildings` | Bearer | Constrói `{ landSlotId, buildingTypeId }` |
+| POST | `/api/companies/:id/buildings/:buildingId/upgrade` | Bearer | Melhora o prédio um nível |
+| POST | `/api/companies/:id/buildings/:buildingId/demolish` | Bearer | Demole e devolve 50% do investido em dinheiro |
+| GET | `/api/building-types` | Bearer | Catálogo de prédios com custos e tempos |
 
 ## Checklist de teste manual
 
@@ -91,8 +97,18 @@ Ambiente: `docker compose up --build` ou o modo local.
 - [ ] Desligar a API e recarregar mostra erro amigável, não tela branca.
 - [ ] Mais de 10 tentativas de login em 1 minuto retornam erro de limite (HTTP 429).
 
+## Checklist de teste manual — Fase 2
+
+- [ ] Painel tem o link "Terrenos e prédios"; a tela mostra 4 terrenos e os materiais iniciais (200 tijolos, 200 tábuas, 100 concreto).
+- [ ] Escolher um prédio mostra descrição, tempo e materiais. "Construir" debita o caixa e os materiais na hora.
+- [ ] A contagem regressiva decresce a cada segundo e, ao zerar, o prédio vira "Em operação" sem recarregar a página.
+- [ ] Durante a obra, "Melhorar" e "Demolir" ficam desabilitados.
+- [ ] Sem materiais suficientes, a mensagem diz qual material falta e nada é debitado.
+- [ ] "Demolir" pede confirmação e devolve 50% do investido ao caixa.
+- [ ] Em 390 px a grade vira uma coluna e nada transborda na horizontal.
+
 ## Estado desta entrega
 
-- Testes automatizados: API 3 unitários + 16 e2e (incluindo 5 criações simultâneas de empresa), web 2 unitários.
+- Testes automatizados: API 9 unitários + 30 e2e (incluindo concorrência em empresa, construção e upgrade), web 3 unitários.
 - Build do front e da API validados localmente.
 - Os Dockerfiles e o `docker-compose.yml` foram escritos, mas **não executados** ainda. Valide com `docker compose up --build`.

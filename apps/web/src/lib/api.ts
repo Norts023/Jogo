@@ -67,3 +67,32 @@ export interface Company {
   createdAt: string;
   realm: { id: number; slug: string; name: string };
 }
+
+export interface BuildingType {
+  id: number;
+  slug: string;
+  name: string;
+  category: string;
+  description: string;
+  buildCost: { money: number; tijolos: number; tabuas: number; concreto: number; seconds: number };
+  salaryPerHour: number;
+}
+
+export interface CompanyMap {
+  company: { id: string; money: number; companyLevel: number };
+  inventory: { slug: string; name: string; quantity: number }[];
+  landPurchase: { owned: number; max: number; nextPrice: number | null };
+  slots: {
+    id: string;
+    slotNumber: number;
+    building: {
+      id: string;
+      level: number;
+      status: 'construindo' | 'pronto';
+      investedCents: number;
+      salaryPerHour: number;
+      type: { id: number; slug: string; name: string; category: string };
+      job: { kind: 'construcao' | 'upgrade'; toLevel: number; startsAt: string; endsAt: string } | null;
+    } | null;
+  }[];
+}

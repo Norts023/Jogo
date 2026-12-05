@@ -1,0 +1,31 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** Parâmetros de balanceamento vindos de config/balance.json (valida o essencial ao carregar). */
+export interface Balance {
+  terrenos: {
+    slotsIniciais: number;
+    slotsExtrasPorNivel: number;
+    precoExtraCents: number;
+    precoCrescimentoPorSlot: number;
+  };
+  construcao: {
+    maxNivelPredio: number;
+    multiplicadorUpgradePorNivel: number;
+    percentualReembolsoDemolicao: number;
+  };
+  kitInicial: Record<'tijolos' | 'tabuas' | 'concreto', number>;
+}
+
+let cached: Balance | undefined;
+
+export function loadBalance(path = join(__dirname, '..', '..', 'config', 'balance.json')): Balance {
+  if (cached) return cached;
+  const data = JSON.parse(readFileSync(path, 'utf8')) as Balance;
+  if (data.terrenos.slotsIniciais < 1) throw new Error('balance: slotsIniciais deve ser >= 1');
+  if (data.construcao.percentualReembolsoDemolicao < 0 || data.construcao.percentualReembolsoDemolicao > 100) {
+    throw new Error('balance: percentualReembolsoDemolicao fora de 0..100');
+  }
+  cached = data;
+  return data;
+}

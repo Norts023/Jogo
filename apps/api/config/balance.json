@@ -1,0 +1,19 @@
+{
+  "_comentario": "Valores de balanceamento. Editáveis aqui; o painel admin (fase 11) passa a editar via banco.",
+  "terrenos": {
+    "slotsIniciais": 4,
+    "slotsExtrasPorNivel": 2,
+    "precoExtraCents": 1000000,
+    "precoCrescimentoPorSlot": 1.5
+  },
+  "construcao": {
+    "maxNivelPredio": 10,
+    "multiplicadorUpgradePorNivel": 1,
+    "percentualReembolsoDemolicao": 50
+  },
+  "kitInicial": {
+    "tijolos": 200,
+    "tabuas": 200,
+    "concreto": 100
+  }
+}
