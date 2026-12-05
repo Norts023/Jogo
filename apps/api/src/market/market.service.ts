@@ -2,10 +2,11 @@ import { ConflictException, Injectable, NotFoundException, UnprocessableEntityEx
 import { PoolClient } from 'pg';
 import { Db } from '../db/db.module';
 import { loadBalance } from '../config/balance';
-import { creditInventoryById, creditMoney, debitMaterials, debitMoney, lockCompany } from '../economy/economy';
+import { companyMaxQuality, creditInventoryById, creditMoney, debitMaterials, debitMoney, lockCompany } from '../economy/economy';
 import { settleCompany } from '../economy/settlement';
 import { MarketGateway } from './market.gateway';
 import { affordableUnits, priceBounds, tradeFee, transportNeeded, transportRefund } from './market.math';
+import { qualityMultiplierBp } from '../research/research.math';
 
 interface ResourceRow {
   id: number;
@@ -90,14 +91,17 @@ export class MarketService {
       const realmId = (await client.query<{ realm_id: number }>('SELECT realm_id FROM companies WHERE id = $1', [companyId])).rows[0].realm_id;
       const res = await this.resourceBySlug(input.resourceSlug, client);
 
-      if (input.quality > b.producao.qualidadeMaximaSemPesquisa) {
+      const maxQuality = await companyMaxQuality(client, companyId);
+      if (input.quality > maxQuality) {
         throw new UnprocessableEntityException(`Pesquisa insuficiente para vender a qualidade Q${input.quality}`);
       }
       if (input.quantity > b.mercado.loteMaximoOrdem) {
         throw new UnprocessableEntityException(`Quantidade máxima por oferta é ${b.mercado.loteMaximoOrdem}`);
       }
       if (res.reference_price_cents > 0) {
-        const { min, max } = priceBounds(res.reference_price_cents, b.mercado.precoMinimoPercentual, b.mercado.precoMaximoPercentual);
+        // Produto de qualidade maior vale mais: a referência sobe com o nível de qualidade.
+        const ref = Math.round((res.reference_price_cents * qualityMultiplierBp(input.quality, b.pesquisa.premioPrecoPorNivelBp)) / 10000);
+        const { min, max } = priceBounds(ref, b.mercado.precoMinimoPercentual, b.mercado.precoMaximoPercentual);
         if (input.pricePerUnit < min || input.pricePerUnit > max) {
           throw new UnprocessableEntityException(`Preço deve ficar entre ${min} e ${max} centavos por unidade`);
         }
@@ -112,14 +116,9 @@ export class MarketService {
       );
       const orderId = rows[0].id;
       // Custódia: produto e transporte saem do estoque e ficam na oferta.
-      await debitMaterials(
-        client,
-        companyId,
-        { [res.slug]: input.quantity, transporte: transport },
-        'venda_mercado',
-        orderId,
-        input.quality,
-      );
+      // Produto sai na qualidade anunciada; transporte é sempre Q0 (ver D-022).
+      await debitMaterials(client, companyId, { [res.slug]: input.quantity }, 'venda_mercado', orderId, input.quality);
+      await debitMaterials(client, companyId, { transporte: transport }, 'venda_mercado', orderId, 0);
       return { id: orderId, realmId, resourceSlug: res.slug, quality: input.quality, pricePerUnit: input.pricePerUnit, quantity: input.quantity, transportReserved: transport, createdAt: rows[0].created_at.toISOString() };
     });
     this.gateway.emitUpdate(out.realmId, { type: 'oferta_criada', resourceSlug: out.resourceSlug });

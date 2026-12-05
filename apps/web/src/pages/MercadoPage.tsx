@@ -33,6 +33,13 @@ export function MercadoPage() {
   const { companyId = '' } = useParams();
   const queryClient = useQueryClient();
   const [resourceSlug, setResourceSlug] = useState('tabuas');
+  const [quality, setQuality] = useState(0);
+  const research = useQuery({
+    queryKey: ['research', companyId],
+    queryFn: () => api<{ maxQuality: number }>(`/companies/${companyId}/research`),
+    enabled: !!companyId,
+  });
+  const maxQuality = research.data?.maxQuality ?? 0;
 
   const company = useQuery({
     queryKey: ['company', companyId],
@@ -42,8 +49,8 @@ export function MercadoPage() {
   const realm = company.data?.realm.slug;
   const catalog = useQuery({ queryKey: ['resources'], queryFn: () => api<Resource[]>('/resources') });
   const book = useQuery({
-    queryKey: ['book', realm, resourceSlug],
-    queryFn: () => api<Book>(`/market/${realm}/${resourceSlug}/book`),
+    queryKey: ['book', realm, resourceSlug, quality],
+    queryFn: () => api<Book>(`/market/${realm}/${resourceSlug}/book?quality=${quality}`),
     enabled: !!realm,
   });
   const history = useQuery({
@@ -109,10 +116,25 @@ export function MercadoPage() {
         ))}
       </div>
 
+      {maxQuality > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-sm">
+          <span className="shrink-0 text-slate-600">Qualidade do livro:</span>
+          {Array.from({ length: maxQuality + 1 }, (_, i) => (
+            <button
+              key={i}
+              onClick={() => setQuality(i)}
+              className={`shrink-0 rounded-full px-3 py-1 ${i === quality ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}
+            >
+              Q{i}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2">
         <BookCard book={book.data} resourceName={resource?.name ?? resourceSlug} />
-        <BuyCard companyId={companyId} resourceSlug={resourceSlug} bestPrice={book.data?.bestPrice ?? null} onDone={refreshAll} />
-        <SellCard companyId={companyId} resourceSlug={resourceSlug} onDone={refreshAll} />
+        <BuyCard companyId={companyId} resourceSlug={resourceSlug} minQuality={quality} bestPrice={book.data?.bestPrice ?? null} onDone={refreshAll} />
+        <SellCard companyId={companyId} resourceSlug={resourceSlug} maxQuality={maxQuality} onDone={refreshAll} />
         <HistoryCard history={history.data ?? []} />
       </div>
 
@@ -157,11 +179,13 @@ function BookCard({ book, resourceName }: { book?: Book; resourceName: string })
 function BuyCard({
   companyId,
   resourceSlug,
+  minQuality,
   bestPrice,
   onDone,
 }: {
   companyId: string;
   resourceSlug: string;
+  minQuality: number;
   bestPrice: number | null;
   onDone: () => void;
 }) {
@@ -172,7 +196,7 @@ function BuyCard({
     mutationFn: () =>
       api<{ filled: number; spent: number; requested: number }>(`/companies/${companyId}/market/buy`, {
         method: 'POST',
-        body: { resourceSlug, quantity },
+        body: { resourceSlug, quantity, minQuality },
       }),
     onMutate: () => setMsg(null),
     onSuccess: (r) => {
@@ -190,7 +214,7 @@ function BuyCard({
 
   return (
     <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-      <h2 className="font-semibold">Comprar</h2>
+      <h2 className="font-semibold">Comprar{minQuality > 0 ? ` a partir de Q${minQuality}` : ''}</h2>
       <p className="mt-1 text-sm text-slate-600">
         Compra pelas ofertas mais baratas primeiro.{' '}
         {bestPrice !== null ? `Melhor preço: ${formatMoney(bestPrice)}/un.` : 'Sem ofertas agora.'}
@@ -224,8 +248,19 @@ function BuyCard({
   );
 }
 
-function SellCard({ companyId, resourceSlug, onDone }: { companyId: string; resourceSlug: string; onDone: () => void }) {
+function SellCard({
+  companyId,
+  resourceSlug,
+  maxQuality,
+  onDone,
+}: {
+  companyId: string;
+  resourceSlug: string;
+  maxQuality: number;
+  onDone: () => void;
+}) {
   const [quantity, setQuantity] = useState(100);
+  const [quality, setQuality] = useState(0);
   const [price, setPrice] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const cents = reaisToCents(price);
@@ -235,7 +270,7 @@ function SellCard({ companyId, resourceSlug, onDone }: { companyId: string; reso
     mutationFn: () =>
       api(`/companies/${companyId}/market/orders`, {
         method: 'POST',
-        body: { resourceSlug, quantity, pricePerUnit: cents },
+        body: { resourceSlug, quantity, quality, pricePerUnit: cents },
       }),
     onMutate: () => setMsg(null),
     onSuccess: () => {
@@ -254,6 +289,20 @@ function SellCard({ companyId, resourceSlug, onDone }: { companyId: string; reso
     <form onSubmit={onSubmit} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
       <h2 className="font-semibold">Vender</h2>
       <div className="mt-3 grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className="text-sm font-medium text-slate-700">Qualidade</span>
+          <select
+            value={quality}
+            onChange={(e) => setQuality(Number(e.target.value))}
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+          >
+            {Array.from({ length: maxQuality + 1 }, (_, i) => (
+              <option key={i} value={i}>
+                Q{i}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="block">
           <span className="text-sm font-medium text-slate-700">Quantidade</span>
           <input

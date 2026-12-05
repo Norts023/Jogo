@@ -38,5 +38,9 @@
     "precoMinimoPercentual": 10,
     "precoMaximoPercentual": 1000,
     "loteMaximoPrateleira": 100000
+  },
+  "pesquisa": {
+    "custoAdicionalPorNivelBp": 1000,
+    "premioPrecoPorNivelBp": 1000
   }
 }

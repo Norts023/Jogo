@@ -78,3 +78,20 @@ describe('quoteProduction', () => {
     expect(quoteProduction({ ...base, quantity: 1 }).seconds).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('produção: sobretaxa por qualidade', () => {
+  it('sem qualidade ou sem taxa configurada, não há sobretaxa', () => {
+    const q = quoteProduction({ ...base, maxQuality: 12, quality: 0, qualityCostBpPerLevel: 1000 });
+    expect(q.qualityCents).toBe(0);
+    expect(quoteProduction({ ...base, maxQuality: 12, quality: 3 }).qualityCents).toBe(0);
+  });
+
+  it('Q3 com 10% por nível soma 30% do custo base, sem mudar o tempo', () => {
+    const sem = quoteProduction({ ...base, maxQuality: 12 });
+    const com = quoteProduction({ ...base, maxQuality: 12, quality: 3, qualityCostBpPerLevel: 1000 });
+    const base0 = sem.salaryCents + sem.inputCostCents;
+    expect(com.qualityCents).toBe(Math.round((base0 * 3 * 1000) / 10000));
+    expect(com.totalCents).toBe(base0 + com.qualityCents);
+    expect(com.seconds).toBe(sem.seconds);
+  });
+});

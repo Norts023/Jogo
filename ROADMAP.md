@@ -9,7 +9,7 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 | 3 | Produção: catálogo de recursos, receitas, estoque, produção por timestamp | ✅ código e testes |
 | 4 | Mercado: ofertas, compra, taxas, transporte, histórico de preços, WebSocket | ✅ código e testes |
 | 5 | Varejo NPC: lojas, demanda, saturação | ✅ código e testes |
-| 6 | Qualidade e pesquisa | ⬜ |
+| 6 | Qualidade e pesquisa | ✅ código e testes |
 | 7 | Executivos e overhead | ⬜ |
 | 8 | Finanças: empréstimos (banco e P2P), rating, inadimplência, títulos, relatórios | ⬜ |
 | 9 | Missões e leilões | ⬜ |
@@ -56,7 +56,7 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 - Bônus de executivos (fase 7) e overhead (fase 7): o fator fica em 1 e 0.
 - Cancelar produção em andamento não existe ainda.
 - Regeneração de abundância não existe (ver D-017).
-- Insumos de qualidade > 0 não são consumidos (só Q0, até a fase 6).
+- Insumos de qualidade > 0 não são consumidos (ver D-022: produção em Qn usa insumos Q0 e paga sobretaxa).
 
 ## Fase 4 — o que entrou
 - Livro de ofertas por reino, com compra pela oferta mais barata que atende a qualidade mínima.
@@ -88,4 +88,19 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 - Salários e overhead das lojas ainda não são cobrados (fase 7).
 - Qualidade acima de Q0 no varejo espera a pesquisa (fase 6).
 - A tela de varejo não foi conferida por screenshot em 390 px nesta entrega.
+
+## Fase 6 — o que entrou
+- Catálogo de 4 projetos de pesquisa em cadeia (Q3, Q6, Q9, Q12), com laboratório de nível 1 a 5, custo e duração. Uma pesquisa por vez.
+- Limite de qualidade da empresa derivado da pesquisa concluída. Liquidação marca a conclusão.
+- Produção em Qn: sobretaxa de 10% por nível sobre o custo base. Insumos seguem em Q0 (D-022).
+- Mercado: anúncio em Qn até o limite; faixa de preço sobe 10% por nível; livro e compra por qualidade mínima.
+- Bug da fase 4 corrigido: o transporte de uma venda agora sai sempre de Q0.
+- Front: tela "Pesquisa e qualidade" (laboratório, qualidade máxima, em andamento, projetos com motivo de bloqueio); seletor de qualidade na Produção e no Mercado.
+- Testes: API 45 unitários (10 novos: estado de pesquisa, multiplicador, sobretaxa) + 81 e2e (8 novos: catálogo, bloqueios, conclusão, sobretaxa e crédito em Q3, venda acima e dentro do limite, isolamento entre empresas). Web 5 unitários.
+
+## Pendências conscientes da fase 6
+- Insumos de qualidade > 0 não são consumidos (D-022).
+- Efeito de qualidade no varejo ainda não existe.
+- Catálogo de pesquisas fixo em migração; o painel admin (fase 11) edita.
+- Telas de pesquisa e qualidade não conferidas por screenshot em 390 px nesta entrega.
 

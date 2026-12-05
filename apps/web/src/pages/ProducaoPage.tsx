@@ -18,6 +18,12 @@ export function ProducaoPage() {
     refetchInterval: 20_000,
   });
   const catalog = useQuery({ queryKey: ['resources'], queryFn: () => api<Resource[]>('/resources') });
+  const research = useQuery({
+    queryKey: ['research', companyId],
+    queryFn: () => api<{ maxQuality: number }>(`/companies/${companyId}/research`),
+    enabled: !!companyId,
+  });
+  const maxQuality = research.data?.maxQuality ?? 0;
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['map', companyId] });
@@ -63,6 +69,7 @@ export function ProducaoPage() {
               companyId={companyId}
               building={b}
               options={catalog.data.filter((r) => r.producer?.typeId === b.type.id)}
+              maxQuality={maxQuality}
               onChanged={refresh}
             />
           ))}
@@ -76,24 +83,27 @@ function BuildingProduction({
   companyId,
   building,
   options,
+  maxQuality,
   onChanged,
 }: {
   companyId: string;
   building: ReadyBuilding;
   options: Resource[];
+  maxQuality: number;
   onChanged: () => void;
 }) {
   const [slug, setSlug] = useState(options[0]?.slug ?? '');
   const [quantity, setQuantity] = useState(100);
+  const [quality, setQuality] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const busy = building.production !== null;
   const valid = !!slug && quantity >= 1 && quantity <= 100_000;
 
   const quote = useQuery({
-    queryKey: ['quote', companyId, building.id, slug, quantity],
+    queryKey: ['quote', companyId, building.id, slug, quantity, quality],
     queryFn: () =>
       api<ProductionQuote>(
-        `/companies/${companyId}/production/quote?buildingId=${building.id}&resourceSlug=${slug}&quantity=${quantity}`,
+        `/companies/${companyId}/production/quote?buildingId=${building.id}&resourceSlug=${slug}&quantity=${quantity}&quality=${quality}`,
       ),
     enabled: valid && !busy,
     retry: false,
@@ -103,7 +113,7 @@ function BuildingProduction({
     mutationFn: () =>
       api(`/companies/${companyId}/production`, {
         method: 'POST',
-        body: { buildingId: building.id, resourceSlug: slug, quantity },
+        body: { buildingId: building.id, resourceSlug: slug, quantity, quality },
       }),
     onMutate: () => setError(null),
     onSuccess: onChanged,
@@ -159,7 +169,24 @@ function BuildingProduction({
               />
             </label>
           </div>
-          <p className="text-xs text-slate-500">Qualidade Q0. Qualidades maiores exigem pesquisa (fase 6).</p>
+          <label className="block">
+            <span className="text-sm font-medium text-slate-700">Qualidade</span>
+            <select
+              value={quality}
+              onChange={(e) => setQuality(Number(e.target.value))}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+            >
+              {Array.from({ length: maxQuality + 1 }, (_, i) => (
+                <option key={i} value={i}>
+                  Q{i}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs text-slate-500">
+              Insumos continuam em Q0. Cada nível de qualidade acrescenta 10% ao custo de produção.
+              {maxQuality === 0 && ' Pesquise qualidade para liberar níveis maiores.'}
+            </span>
+          </label>
 
           {quoteError && (
             <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -182,6 +209,7 @@ function BuildingProduction({
                 </ul>
               )}
               <p>
+                {q.qualityCents > 0 && <span className="block text-slate-600">Sobretaxa de qualidade Q{q.quality}: {formatMoney(q.qualityCents)}</span>}
                 Custo total: <strong>{formatMoney(q.totalCents)}</strong>
                 {q.inputCostCents > 0 && <span className="text-slate-500"> (inclui insumos {formatMoney(q.inputCostCents)})</span>}
               </p>

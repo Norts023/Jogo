@@ -7,6 +7,7 @@ import { ConstructionModule } from './construction/construction.module';
 import { ProductionModule } from './production/production.module';
 import { MarketModule } from './market/market.module';
 import { RetailModule } from './retail/retail.module';
+import { ResearchModule } from './research/research.module';
 import { DbModule } from './db/db.module';
 import { HealthController } from './health/health.controller';
 import { RealmsModule } from './realms/realms.module';
@@ -23,6 +24,7 @@ import { RealmsModule } from './realms/realms.module';
     ProductionModule,
     MarketModule,
     RetailModule,
+    ResearchModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

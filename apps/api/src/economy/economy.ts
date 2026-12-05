@@ -169,3 +169,14 @@ export async function creditInventoryById(
   );
   return rows[0].quantity;
 }
+
+/** Maior qualidade liberada pelas pesquisas concluídas da empresa (Q0 se nenhuma). */
+export async function companyMaxQuality(client: PoolClient, companyId: string): Promise<number> {
+  const { rows } = await client.query<{ q: number }>(
+    `SELECT COALESCE(MAX(p.quality_grant), 0)::int AS q
+       FROM company_research cr JOIN research_projects p ON p.id = cr.project_id
+      WHERE cr.company_id = $1 AND cr.status = 'concluido'`,
+    [companyId],
+  );
+  return rows[0].q;
+}

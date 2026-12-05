@@ -2,7 +2,7 @@ import { ConflictException, Injectable, NotFoundException, UnprocessableEntityEx
 import { PoolClient } from 'pg';
 import { Db } from '../db/db.module';
 import { loadBalance } from '../config/balance';
-import { debitMaterials, debitMoney, lockCompany } from '../economy/economy';
+import { companyMaxQuality, debitMaterials, debitMoney, lockCompany } from '../economy/economy';
 import { settleCompany } from '../economy/settlement';
 import { ProducaoBloqueadaError, quoteProduction, ProducaoCalc } from './production.math';
 
@@ -60,7 +60,7 @@ export class ProductionService {
       await lockCompany(client, userId, companyId);
       await settleCompany(client, companyId);
       const ctx = await this.loadContext(client, companyId, buildingId, resourceSlug);
-      const calc = this.toCalc(ctx, quantity, quality);
+      const calc = this.toCalc(ctx, quantity, quality, await companyMaxQuality(client, companyId));
       const q = this.quoteOrThrow(calc);
       const { rows } = await client.query<{ slug: string; quantity: number }>(
         `SELECT r.slug, COALESCE(i.quantity, 0) AS quantity
@@ -79,6 +79,7 @@ export class ProductionService {
         seconds: q.seconds,
         salaryCents: q.salaryCents,
         inputCostCents: q.inputCostCents,
+        qualityCents: q.qualityCents,
         totalCents: q.totalCents,
         inputs: q.inputs.map((i) => ({ ...i, have: have.get(i.slug) ?? 0 })),
         shortages,
@@ -93,7 +94,7 @@ export class ProductionService {
       await lockCompany(client, userId, companyId);
       await settleCompany(client, companyId);
       const ctx = await this.loadContext(client, companyId, buildingId, resourceSlug);
-      const q = this.quoteOrThrow(this.toCalc(ctx, quantity, quality));
+      const q = this.quoteOrThrow(this.toCalc(ctx, quantity, quality, await companyMaxQuality(client, companyId)));
 
       // Reserva insumos (falha listando o que falta) e debita salários + custo de insumos.
       await debitMaterials(
@@ -194,7 +195,7 @@ export class ProductionService {
     };
   }
 
-  private toCalc(ctx: Contexto, quantity: number, quality: number): ProducaoCalc {
+  private toCalc(ctx: Contexto, quantity: number, quality: number, maxQuality: number): ProducaoCalc {
     const b = loadBalance().producao;
     return {
       quantity,
@@ -205,8 +206,9 @@ export class ProductionService {
       salaryPerHourCents: ctx.salaryPerHourCents,
       inputs: ctx.inputs.map((i) => ({ slug: i.slug, qtyPerUnit: i.qtyPerUnit, unitPriceCents: i.unitPriceCents })),
       quality,
-      maxQuality: b.qualidadeMaximaSemPesquisa,
+      maxQuality,
       custoInsumosEmCaixa: b.custoInsumosEmCaixa,
+      qualityCostBpPerLevel: loadBalance().pesquisa.custoAdicionalPorNivelBp,
     };
   }
 

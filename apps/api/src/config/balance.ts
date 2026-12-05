@@ -28,7 +28,14 @@ export interface Balance {
     loteMaximoOrdem: number;
   };
   varejo: VarejoConfig;
+  pesquisa: PesquisaConfig;
   kitInicial: Record<'tijolos' | 'tabuas' | 'concreto', number>;
+}
+
+/** Qualidade: custos e preços em basis points por nível de qualidade (1000 = 10%). */
+export interface PesquisaConfig {
+  custoAdicionalPorNivelBp: number; // produção em Qn custa (1 + n × bp/10000) vezes o custo base
+  premioPrecoPorNivelBp: number; // faixa de preço de venda sobe com a qualidade
 }
 
 /** Parâmetros do varejo NPC (ver retail.math.ts). */

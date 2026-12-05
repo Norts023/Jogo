@@ -22,6 +22,7 @@ export interface ProducaoCalc {
   quality: number;
   maxQuality: number;
   custoInsumosEmCaixa: boolean;
+  qualityCostBpPerLevel?: number; // sobretaxa por nível de qualidade, em basis points (padrão 0)
 }
 
 export interface CotacaoProducao {
@@ -30,6 +31,7 @@ export interface CotacaoProducao {
   salaryCents: number;
   inputs: { slug: string; need: number; unitPriceCents: number; costCents: number }[];
   inputCostCents: number;
+  qualityCents: number;
   totalCents: number;
 }
 
@@ -58,5 +60,8 @@ export function quoteProduction(p: ProducaoCalc): CotacaoProducao {
   });
   const inputCostCents = p.custoInsumosEmCaixa ? inputs.reduce((s, i) => s + i.costCents, 0) : 0;
 
-  return { hours, seconds, salaryCents, inputs, inputCostCents, totalCents: salaryCents + inputCostCents };
+  // Qualidade Qn custa (1 + n × bp/10000) vezes o custo base. Insumos seguem em Q0 (ver D-022).
+  const baseCents = salaryCents + inputCostCents;
+  const qualityCents = Math.round((baseCents * p.quality * (p.qualityCostBpPerLevel ?? 0)) / 10000);
+  return { hours, seconds, salaryCents, inputs, inputCostCents, qualityCents, totalCents: baseCents + qualityCents };
 }

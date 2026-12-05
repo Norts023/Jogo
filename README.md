@@ -1,7 +1,7 @@
 # Império S.A.
 
 Jogo de navegador, multiplayer e persistente, de gestão de empresas em tempo real.
-Este README cobre as **Fases 1 a 5 (Fundação, Terrenos e construção, Produção, Mercado, Varejo NPC)**. Veja `ROADMAP.md` e `DECISOES.md`.
+Este README cobre as **Fases 1 a 6 (Fundação, Terrenos e construção, Produção, Mercado, Varejo NPC, Qualidade e pesquisa)**. Veja `ROADMAP.md` e `DECISOES.md`.
 
 ## Estrutura
 
@@ -151,8 +151,19 @@ Ambiente: `docker compose up --build` ou o modo local.
 - [ ] Demolir uma loja com estoque na prateleira é recusado. Depois de esvaziar a prateleira, a demolição funciona.
 - [ ] Em 390 px, a tabela de demanda e o formulário ficam legíveis, sem transbordar.
 
+## Checklist de teste manual — Fase 6
+
+- [ ] Sem laboratório, a tela "Pesquisa e qualidade" mostra o projeto bloqueado com o motivo (laboratório nível 1).
+- [ ] Com laboratório pronto, pesquisar "Controle de qualidade básico" debita o custo e mostra a contagem regressiva.
+- [ ] Não é possível iniciar uma segunda pesquisa enquanto a primeira está em andamento.
+- [ ] Ao vencer, o projeto aparece como concluído e a qualidade máxima vira Q3.
+- [ ] Na Produção, o seletor de qualidade só vai até o limite. Q3 mostra a sobretaxa de 30% sobre o custo base.
+- [ ] No Mercado, anunciar acima do limite é recusado. Q3 aceita preço até 1000% da referência ajustada (×1,30).
+- [ ] Vender em Q3 não consome transporte de Q3; o transporte sai de Q0.
+- [ ] Em 390 px, o seletor de qualidade e a lista de projetos não transbordam.
+
 ## Estado desta entrega
 
-- Testes automatizados: API 35 unitários + 73 e2e (incluindo concorrência em empresa, construção, upgrade, produção, mercado e varejo), web 5 unitários.
+- Testes automatizados: API 45 unitários + 81 e2e (incluindo concorrência em empresa, construção, upgrade, produção, mercado, varejo e pesquisa), web 5 unitários.
 - Build do front e da API validados localmente.
 - Os Dockerfiles e o `docker-compose.yml` foram escritos, mas **não executados** ainda. Valide com `docker compose up --build`.

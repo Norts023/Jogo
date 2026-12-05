@@ -9,13 +9,23 @@ import { creditInventoryById, creditMoney } from './economy';
  *   1. obras (construção/upgrade) concluídas viram nível novo;
  *   2. produção concluída entra no estoque;
  *   3. abundância de jazidas decai com o tempo;
- *   4. lojas vendem da prateleira para a demanda do varejo (em horas inteiras).
+ *   4. lojas vendem da prateleira para a demanda do varejo (em horas inteiras);
+ *   5. pesquisa vencida vira concluída (libera qualidade).
  */
 export async function settleCompany(client: PoolClient, companyId: string): Promise<void> {
   await settleConstructions(client, companyId);
   await settleProduction(client, companyId);
   await settleAbundance(client, companyId);
   await settleRetail(client, companyId);
+  await settleResearch(client, companyId);
+}
+
+/** Pesquisa cujo prazo venceu vira concluída. O limite de qualidade é derivado dela (companyMaxQuality). */
+async function settleResearch(client: PoolClient, companyId: string): Promise<void> {
+  await client.query(
+    `UPDATE company_research SET status = 'concluido' WHERE company_id = $1 AND status = 'ativo' AND ends_at <= now()`,
+    [companyId],
+  );
 }
 
 async function settleConstructions(client: PoolClient, companyId: string): Promise<void> {

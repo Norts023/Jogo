@@ -117,6 +117,7 @@ export interface ProductionQuote {
   seconds: number;
   salaryCents: number;
   inputCostCents: number;
+  qualityCents: number;
   totalCents: number;
   inputs: { slug: string; need: number; unitPriceCents: number; costCents: number; have: number }[];
   shortages: { slug: string; missing: number }[];
