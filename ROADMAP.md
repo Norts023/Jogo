@@ -8,7 +8,7 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 | 2 | Prédios e construção: terrenos, construir, upgrade, jobs de tempo | ✅ código e testes |
 | 3 | Produção: catálogo de recursos, receitas, estoque, produção por timestamp | ✅ código e testes |
 | 4 | Mercado: ofertas, compra, taxas, transporte, histórico de preços, WebSocket | ✅ código e testes |
-| 5 | Varejo NPC: lojas, demanda, saturação | ⬜ |
+| 5 | Varejo NPC: lojas, demanda, saturação | ✅ código e testes |
 | 6 | Qualidade e pesquisa | ⬜ |
 | 7 | Executivos e overhead | ⬜ |
 | 8 | Finanças: empréstimos (banco e P2P), rating, inadimplência, títulos, relatórios | ⬜ |
@@ -72,3 +72,20 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 - Ofertas de qualidade > 0 esperam a pesquisa (fase 6).
 - Ainda não há cancelamento parcial nem alteração de preço de oferta aberta.
 - Recurso "transporte" só aparece no catálogo como produto do armazém; não há tela própria para ele.
+
+## Fase 5 — o que entrou
+- Lojas (prédio `loja`) com prateleira por recurso: abastecer tira do estoque, retirar devolve.
+- Demanda por reino e recurso (`retail_demand`): alimentos, peças e tábuas.
+- Vendas por hora, com preço (elasticidade e teto), saturação do bairro (meia-vida de 72 h) e nível da loja. Liquidação preguiçosa e aditiva dentro de `settleCompany`.
+- Receita entra no caixa pelo ledger (`venda_varejo`), sem taxa. Histórico da prateleira em `retail_shelf_movements`.
+- Demolição de loja bloqueada enquanto houver estoque na prateleira.
+- Front: tela "Varejo" com lojas, saturação, potencial por dia, retirada, abastecimento com faixa de preço e tabela de demanda. Link no painel.
+- Testes: API 35 unitários (12 novos: fatores, limite de prateleira, aditividade, saturação, limite de horas) + 73 e2e (10 novos: demanda, rejeições, abastecer e retirar, liquidação com ledger, idempotência, demolição, concorrência). Web 5 unitários.
+
+## Pendências conscientes da fase 5
+- Lojas concorrentes do mesmo reino não dividem a demanda do bairro (ver D-021).
+- Sem tempo real para o varejo: a tela atualiza sozinha a cada 30 s.
+- Salários e overhead das lojas ainda não são cobrados (fase 7).
+- Qualidade acima de Q0 no varejo espera a pesquisa (fase 6).
+- A tela de varejo não foi conferida por screenshot em 390 px nesta entrega.
+

@@ -1,7 +1,7 @@
 # Império S.A.
 
 Jogo de navegador, multiplayer e persistente, de gestão de empresas em tempo real.
-Este README cobre as **Fases 1 a 4 (Fundação, Terrenos e construção, Produção, Mercado)**. Veja `ROADMAP.md` e `DECISOES.md`.
+Este README cobre as **Fases 1 a 5 (Fundação, Terrenos e construção, Produção, Mercado, Varejo NPC)**. Veja `ROADMAP.md` e `DECISOES.md`.
 
 ## Estrutura
 
@@ -139,8 +139,20 @@ Ambiente: `docker compose up --build` ou o modo local.
 - [ ] O histórico de 30 dias mostra o volume e a média depois de um negócio.
 - [ ] Em 390 px, os chips de recursos rolam na horizontal e nada transborda.
 
+## Checklist de teste manual — Fase 5
+
+- [ ] Sem loja construída, a tela "Varejo" orienta a construir uma e leva a terrenos.
+- [ ] Abastecer 40 alimentos com preço de referência tira 40 do estoque da empresa e aparece na prateleira.
+- [ ] Preço abaixo de 10% ou acima de 1000% da referência é recusado com a faixa permitida na mensagem.
+- [ ] Recurso de produção (ex.: minério) não aparece na lista de produtos e, se enviado pela API, é recusado.
+- [ ] Depois de algumas horas, a prateleira diminui, o caixa sobe pelo valor da receita e a saturação passa de 0%.
+- [ ] Preço alto (2x a referência) vende visivelmente menos do que o preço de referência no mesmo período.
+- [ ] Retirar mais do que há na prateleira é recusado. Retirar o que há devolve ao estoque.
+- [ ] Demolir uma loja com estoque na prateleira é recusado. Depois de esvaziar a prateleira, a demolição funciona.
+- [ ] Em 390 px, a tabela de demanda e o formulário ficam legíveis, sem transbordar.
+
 ## Estado desta entrega
 
-- Testes automatizados: API 23 unitários + 63 e2e (incluindo concorrência em empresa, construção, upgrade, produção e mercado), web 5 unitários.
+- Testes automatizados: API 35 unitários + 73 e2e (incluindo concorrência em empresa, construção, upgrade, produção, mercado e varejo), web 5 unitários.
 - Build do front e da API validados localmente.
 - Os Dockerfiles e o `docker-compose.yml` foram escritos, mas **não executados** ainda. Valide com `docker compose up --build`.

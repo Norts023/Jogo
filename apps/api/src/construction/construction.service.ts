@@ -241,6 +241,8 @@ export class ConstructionService {
       const bld = await this.getBuildingForUpdate(client, companyId, buildingId);
       if (await this.hasActiveJob(client, buildingId)) throw new ConflictException('Aguarde a obra terminar para demolir');
       if (await this.hasActiveProduction(client, buildingId)) throw new ConflictException('Aguarde a produção terminar para demolir');
+      const { rows: stock } = await client.query('SELECT 1 FROM retail_listings WHERE building_id = $1 AND shelf_quantity > 0 LIMIT 1', [buildingId]);
+      if (stock[0]) throw new ConflictException('Retire o estoque da prateleira antes de demolir a loja');
 
       const refund = demolitionRefund(bld.invested, b.construcao.percentualReembolsoDemolicao);
       await client.query('DELETE FROM buildings WHERE id = $1', [buildingId]);

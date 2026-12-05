@@ -100,3 +100,21 @@ Registro das decisões tomadas. Cada item: decisão, motivo e o que muda se for 
 
 ## D-020 — Dependências do workspace
 - O lockfile foi regenerado do zero. As versões antigas estavam registradas com o `@nestjs/platform-express` e outros pacotes aninhados em `apps/api/node_modules`, e o Nest não os encontrava a partir do `@nestjs/core` hoisted. A instalação agora fica toda na raiz.
+
+## D-021 — Varejo NPC (fase 5)
+- **Lojas vendem da prateleira.** Abastecer tira unidades do estoque da empresa e põe na prateleira da loja (`retail_listings`). Retirar devolve ao estoque. Só vende o que está na prateleira. Só recurso de varejo (`alimentos`, `pecas`, `tabuas` por reino, em `retail_demand`) aceita venda.
+- **Modelo por hora, por loja e recurso:** `potencial/h = demanda_por_dia_por_nível × nível / 24 × f(preço) × h(saturação)`.
+  - `f(preço) = min(5, (referência/preço)²)`: preço alto vende menos, e preço baixo tem teto para não virar máquina de dinheiro.
+  - `h(saturação) = 1 / (1 + saturação / 5000)`: vender sem parar cansa o bairro.
+  - A saturação sobe com as vendas e cai pela meia-vida de 72 horas.
+- **Liquidação preguiçosa, em horas inteiras.** Parte do `settleCompany`, como o resto. Avança cada prateleira em horas inteiras desde `simulated_until`, e a fração de hora fica para a próxima. Por isso liquidar 10 horas de uma vez dá o mesmo resultado que liquidar 4 e depois 6 (teste unitário). Não há contagem dupla.
+- **Teto de 720 horas por liquidação.** Horas além disso não vendem (demanda perdida), mas a saturação decai por elas. Assim, um jogador ausente por semanas não gera receita infinita.
+- **Receita sem taxa.** O varejo é comprador NPC: a receita entra no caixa integral, em um lançamento `venda_varejo` do ledger.
+- **Preço.** Faixa de 10% a 1000% da referência, igual ao mercado. Preço muda sempre depois de liquidar, então as horas já passadas usam o preço antigo.
+- **Demolição bloqueada** enquanto a prateleira tiver estoque (409). Assim o estoque não se perde sem aviso.
+- **Concorrência.** Tudo passa pelo lock da empresa, então abastecer, retirar e liquidar não se cruzam. Dez retiradas simultâneas numa prateleira de 50 resultam em exatamente 5 sucessos (teste e2e).
+
+**Aproximações conscientes (a revisar na fase 11, com o simulador de bots):**
+- A demanda de cada loja é independente. Lojas concorrentes no mesmo reino **não dividem** a demanda do bairro. A concorrência entra só pela saturação e pelo preço.
+- Dentro de uma hora, o preço novo vale a partir da hora seguinte. Se o jogador troca o preço no meio de uma hora, essa fração já é liquidada no preço novo. Efeito pequeno, aceito por enquanto.
+- Parâmetros em `config/balance.json` (seção `varejo`). A demanda por reino fica em tabela (`retail_demand`), para o painel admin editar depois.

@@ -28,5 +28,15 @@
     "precoMinimoPercentual": 10,
     "precoMaximoPercentual": 1000,
     "loteMaximoOrdem": 100000
+  },
+  "varejo": {
+    "meiaVidaSaturacaoHoras": 72,
+    "saturacaoReferencia": 5000,
+    "fatorPrecoMaximo": 5,
+    "expoenteElasticidade": 2,
+    "horasMaximasPorLiquidacao": 720,
+    "precoMinimoPercentual": 10,
+    "precoMaximoPercentual": 1000,
+    "loteMaximoPrateleira": 100000
   }
 }

@@ -27,7 +27,20 @@ export interface Balance {
     precoMaximoPercentual: number;
     loteMaximoOrdem: number;
   };
+  varejo: VarejoConfig;
   kitInicial: Record<'tijolos' | 'tabuas' | 'concreto', number>;
+}
+
+/** Parâmetros do varejo NPC (ver retail.math.ts). */
+export interface VarejoConfig {
+  meiaVidaSaturacaoHoras: number; // saturação cai à metade nesse número de horas sem vendas
+  saturacaoReferencia: number; // unidades vendidas que reduzem o potencial à metade
+  fatorPrecoMaximo: number; // teto do fator de preço (preço muito baixo não multiplica sem limite)
+  expoenteElasticidade: number; // quanto o preço acima/abaixo da referência pesa
+  horasMaximasPorLiquidacao: number; // limite de horas simuladas de uma vez; o excedente só decai a saturação
+  precoMinimoPercentual: number;
+  precoMaximoPercentual: number;
+  loteMaximoPrateleira: number;
 }
 
 let cached: Balance | undefined;
