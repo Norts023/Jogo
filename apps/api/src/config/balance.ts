@@ -20,6 +20,13 @@ export interface Balance {
     custoInsumosEmCaixa: boolean;
     decaimentoAbundanciaPorDia: number;
   };
+  mercado: {
+    capacidadePorUnidadeTransporte: number;
+    taxaTransacaoBp: number; // basis points: 300 = 3%
+    precoMinimoPercentual: number; // % do preço de referência
+    precoMaximoPercentual: number;
+    loteMaximoOrdem: number;
+  };
   kitInicial: Record<'tijolos' | 'tabuas' | 'concreto', number>;
 }
 

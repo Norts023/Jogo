@@ -7,7 +7,7 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 | 1 | Fundação: projeto, Docker, auth, empresa, reinos, painel vazio | ✅ código e testes (Docker pendente de execução) |
 | 2 | Prédios e construção: terrenos, construir, upgrade, jobs de tempo | ✅ código e testes |
 | 3 | Produção: catálogo de recursos, receitas, estoque, produção por timestamp | ✅ código e testes |
-| 4 | Mercado: ofertas, compra, taxas, transporte, histórico de preços, WebSocket | ⬜ |
+| 4 | Mercado: ofertas, compra, taxas, transporte, histórico de preços, WebSocket | ✅ código e testes |
 | 5 | Varejo NPC: lojas, demanda, saturação | ⬜ |
 | 6 | Qualidade e pesquisa | ⬜ |
 | 7 | Executivos e overhead | ⬜ |
@@ -57,3 +57,18 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 - Cancelar produção em andamento não existe ainda.
 - Regeneração de abundância não existe (ver D-017).
 - Insumos de qualidade > 0 não são consumidos (só Q0, até a fase 6).
+
+## Fase 4 — o que entrou
+- Livro de ofertas por reino, com compra pela oferta mais barata que atende a qualidade mínima.
+- Anúncio com custódia de produto e transporte, cancelamento e conclusão com devolução do transporte não usado.
+- Taxa de 3% do vendedor como sumidouro. Faixa de preço de 10% a 1000% da referência.
+- Histórico de negócios por dia (média, mínimo, máximo, volume) e gráfico na tela.
+- WebSocket autenticado com atualização ao vivo do livro.
+- Front: tela "Mercado" com livro, compra, venda com cálculo de taxa e transporte, minhas ofertas e histórico.
+- Testes: API 23 unitários + 63 e2e (inclui 3 cenários de concorrência, conservação de bens, conexão WebSocket recusada sem token e evento recebido). Web 5 unitários.
+
+## Pendências conscientes da fase 4
+- Contratos diretos entre jogadores (seção 3.10 do prompt) não entraram nesta fase.
+- Ofertas de qualidade > 0 esperam a pesquisa (fase 6).
+- Ainda não há cancelamento parcial nem alteração de preço de oferta aberta.
+- Recurso "transporte" só aparece no catálogo como produto do armazém; não há tela própria para ele.

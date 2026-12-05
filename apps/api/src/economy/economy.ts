@@ -85,16 +85,17 @@ export async function debitMaterials(
   needs: MaterialNeeds,
   reason: string,
   ref: string,
+  quality = 0,
 ): Promise<void> {
   const slugs = Object.keys(needs).filter((s) => needs[s] > 0);
   if (slugs.length === 0) return;
   const { rows } = await client.query<{ slug: string; resource_id: number; quantity: number }>(
     `SELECT r.slug, r.id AS resource_id, COALESCE(i.quantity, 0) AS quantity
        FROM resources r
-       LEFT JOIN inventory i ON i.resource_id = r.id AND i.company_id = $1 AND i.quality = 0
+       LEFT JOIN inventory i ON i.resource_id = r.id AND i.company_id = $1 AND i.quality = $3
       WHERE r.slug = ANY($2)
       ORDER BY r.id`,
-    [companyId, slugs],
+    [companyId, slugs, quality],
   );
   const have = new Map(rows.map((r) => [r.slug, r]));
   const missing = slugs.filter((s) => (have.get(s)?.quantity ?? 0) < needs[s]);
@@ -106,14 +107,14 @@ export async function debitMaterials(
     const row = have.get(slug)!;
     const newQty = row.quantity - needs[slug];
     await client.query(
-      `INSERT INTO inventory (company_id, resource_id, quality, quantity) VALUES ($1, $2, 0, $3)
+      `INSERT INTO inventory (company_id, resource_id, quality, quantity) VALUES ($1, $2, $3, $4)
        ON CONFLICT (company_id, resource_id, quality) DO UPDATE SET quantity = EXCLUDED.quantity`,
-      [companyId, row.resource_id, newQty],
+      [companyId, row.resource_id, quality, newQty],
     );
     await client.query(
       `INSERT INTO inventory_movements (company_id, resource_id, quality, delta, balance_after, reason, ref)
-       VALUES ($1, $2, 0, $3, $4, $5, $6)`,
-      [companyId, row.resource_id, -needs[slug], newQty, reason, ref],
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [companyId, row.resource_id, quality, -needs[slug], newQty, reason, ref],
     );
   }
 }

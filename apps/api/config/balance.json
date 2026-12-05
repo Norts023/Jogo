@@ -21,5 +21,12 @@
     "tijolos": 200,
     "tabuas": 200,
     "concreto": 100
+  },
+  "mercado": {
+    "capacidadePorUnidadeTransporte": 100,
+    "taxaTransacaoBp": 300,
+    "precoMinimoPercentual": 10,
+    "precoMaximoPercentual": 1000,
+    "loteMaximoOrdem": 100000
   }
 }

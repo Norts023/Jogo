@@ -6,6 +6,7 @@ import { RealmsPage } from './pages/RealmsPage';
 import { PanelPage } from './pages/PanelPage';
 import { TerrenosPage } from './pages/TerrenosPage';
 import { ProducaoPage } from './pages/ProducaoPage';
+import { MercadoPage } from './pages/MercadoPage';
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="empresa/:companyId" element={<PanelPage />} />
         <Route path="empresa/:companyId/terrenos" element={<TerrenosPage />} />
         <Route path="empresa/:companyId/producao" element={<ProducaoPage />} />
+        <Route path="empresa/:companyId/mercado" element={<MercadoPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

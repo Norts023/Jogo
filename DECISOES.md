@@ -87,3 +87,16 @@ Registro das decisões tomadas. Cada item: decisão, motivo e o que muda se for 
 
 ## D-018 — Qualidade (Q0..Q12)
 - A pesquisa é a fase 6, então o limite atual é `qualidadeMaximaSemPesquisa = 0`. O cálculo já recebe `maxQuality`, e a fase 6 só precisa alimentar esse valor com o nível de pesquisa.
+
+## D-019 — Mercado entre jogadores (fase 4)
+- **Livro de ofertas por reino.** Cada reino tem seu mercado. Compra pela oferta mais barata que atende a qualidade mínima, com empate por ordem de chegada. Não é possível comprar da própria oferta.
+- **Custódia.** Ao anunciar, produto e transporte saem do estoque e ficam na oferta. Ao cancelar, o produto que sobrou volta. Ao concluir, o transporte não usado volta.
+- **Transporte.** Vender exige 1 unidade de transporte a cada 100 unidades (`capacidadePorUnidadeTransporte`), reservada no anúncio. A unidade é consumida pelo que foi vendido. O excedente é devolvido quando a oferta termina. O transporte é produzido no armazém (receita: tábuas + energia).
+- **Taxa de 3%** do vendedor sobre o bruto (`taxaTransacaoBp = 300`). É um sumidouro: o comprador paga o bruto, o vendedor recebe o bruto menos a taxa, e a taxa some da economia. Fica registrada em `market_trades.fee_cents`.
+- **Faixa de preço.** Entre 10% e 1000% do preço de referência NPC, para evitar preços absurdos que distorçam o mercado.
+- **Concorrência.** A compra trava, numa única consulta e em ordem de id, a empresa compradora e todas as vendedoras envolvidas. Assim, compras que se cruzam não entram em deadlock. Depois disso, as ofertas são travadas e revalidadas.
+- **Tempo real.** WebSocket (socket.io) autenticado pelo JWT no handshake. O cliente assina o reino e recebe `market:update` após cada negócio ou anúncio. Ele só recarrega o livro, não recebe o estado completo.
+- **Quantidade parcial.** Pedido maior que a oferta, ou caixa insuficiente, compra o que for possível. Só falha se não houver nada para comprar.
+
+## D-020 — Dependências do workspace
+- O lockfile foi regenerado do zero. As versões antigas estavam registradas com o `@nestjs/platform-express` e outros pacotes aninhados em `apps/api/node_modules`, e o Nest não os encontrava a partir do `@nestjs/core` hoisted. A instalação agora fica toda na raiz.

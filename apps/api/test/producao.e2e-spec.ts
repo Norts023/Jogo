@@ -127,7 +127,7 @@ describe('Produção (e2e)', () => {
   describe('catálogo', () => {
     it('lista os recursos com produtor, taxa, preço e receita', async () => {
       const res = await http().get('/api/resources').set((await setup()).auth).expect(200);
-      expect(res.body).toHaveLength(14);
+      expect(res.body).toHaveLength(15); // 14 de produção + transporte (mercado)
       const sementes = res.body.find((r: any) => r.slug === 'sementes');
       expect(sementes.producer.slug).toBe('fazenda');
       expect(sementes.inputs.map((i: any) => i.slug).sort()).toEqual(['agua', 'energia']);

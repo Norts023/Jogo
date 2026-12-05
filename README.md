@@ -1,7 +1,7 @@
 # Império S.A.
 
 Jogo de navegador, multiplayer e persistente, de gestão de empresas em tempo real.
-Este README cobre as **Fases 1 a 3 (Fundação, Terrenos e construção, Produção)**. Veja `ROADMAP.md` e `DECISOES.md`.
+Este README cobre as **Fases 1 a 4 (Fundação, Terrenos e construção, Produção, Mercado)**. Veja `ROADMAP.md` e `DECISOES.md`.
 
 ## Estrutura
 
@@ -69,6 +69,13 @@ O e2e cria/limpa dados nas tabelas de usuários, empresas e ledger. Use um banco
 | GET | `/api/resources` | Bearer | Catálogo de recursos: produtor, taxa, preço e receita |
 | GET | `/api/companies/:id/production/quote` | Bearer | Cotação: tempo, salário, insumos (com o que falta) e se pode iniciar |
 | POST | `/api/companies/:id/production` | Bearer | Inicia produção `{ buildingId, resourceSlug, quantity, quality? }` |
+| GET | `/api/market/:realm/:resource/book` | Bearer | Livro de ofertas agregado por preço |
+| GET | `/api/market/:realm/:resource/history?days=30` | Bearer | Histórico diário: volume, mínimo, máximo e média |
+| GET | `/api/companies/:id/market/orders` | Bearer | Ofertas da empresa |
+| POST | `/api/companies/:id/market/orders` | Bearer | Anuncia venda `{ resourceSlug, quantity, pricePerUnit, quality? }` |
+| DELETE | `/api/companies/:id/market/orders/:orderId` | Bearer | Cancela oferta aberta |
+| POST | `/api/companies/:id/market/buy` | Bearer | Compra `{ resourceSlug, quantity, minQuality? }` pelas ofertas mais baratas |
+| WS | `/socket.io` | token no handshake | Assinar `market:subscribe` `{ realmSlug }`; recebe `market:update` |
 
 ## Checklist de teste manual
 
@@ -120,8 +127,20 @@ Ambiente: `docker compose up --build` ou o modo local.
 - [ ] Mina: o card mostra "Jazida: X%" e a cotação fica mais lenta quando a jazida cai.
 - [ ] Quantidade acima de 100.000 ou qualidade acima de Q0 são recusadas com mensagem clara.
 
+## Checklist de teste manual — Fase 4
+
+- [ ] Com dois jogadores no mesmo reino, o vendedor anuncia tábuas: o estoque de tábuas e de transporte diminui na hora.
+- [ ] Sem transporte suficiente, o anúncio é recusado com mensagem clara e nada sai do estoque.
+- [ ] Preço fora da faixa (menos de 10% ou mais de 1000% da referência) é recusado.
+- [ ] Na tela "Mercado", o outro jogador vê a oferta no livro sem recarregar a página.
+- [ ] Comprar mostra quanto foi comprado e o caixa cai pelo valor exato; o vendedor recebe o bruto menos 3%.
+- [ ] Comprar com menos caixa que o pedido compra só o que dá, e informa isso.
+- [ ] Cancelar uma oferta devolve o produto que sobrou e o transporte não usado.
+- [ ] O histórico de 30 dias mostra o volume e a média depois de um negócio.
+- [ ] Em 390 px, os chips de recursos rolam na horizontal e nada transborda.
+
 ## Estado desta entrega
 
-- Testes automatizados: API 18 unitários + 44 e2e (incluindo concorrência em empresa, construção, upgrade e produção), web 3 unitários.
+- Testes automatizados: API 23 unitários + 63 e2e (incluindo concorrência em empresa, construção, upgrade, produção e mercado), web 5 unitários.
 - Build do front e da API validados localmente.
 - Os Dockerfiles e o `docker-compose.yml` foram escritos, mas **não executados** ainda. Valide com `docker compose up --build`.
