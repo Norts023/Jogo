@@ -41,13 +41,22 @@ export function PanelPage() {
         <Stat label="Rating de crédito" value={c.creditRating ?? 'Sem rating'} />
       </div>
 
-      <Link
-        to={`/empresa/${c.id}/terrenos`}
-        className="block rounded-2xl bg-slate-900 p-5 text-white shadow-sm hover:bg-slate-800"
-      >
-        <p className="font-semibold">Terrenos e prédios →</p>
-        <p className="mt-1 text-sm text-slate-300">Construa, melhore e gerencie seus prédios.</p>
-      </Link>
+      <div className="grid gap-3 md:grid-cols-2">
+        <Link
+          to={`/empresa/${c.id}/terrenos`}
+          className="block rounded-2xl bg-slate-900 p-5 text-white shadow-sm hover:bg-slate-800"
+        >
+          <p className="font-semibold">Terrenos e prédios →</p>
+          <p className="mt-1 text-sm text-slate-300">Construa, melhore e gerencie seus prédios.</p>
+        </Link>
+        <Link
+          to={`/empresa/${c.id}/producao`}
+          className="block rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
+        >
+          <p className="font-semibold">Produção →</p>
+          <p className="mt-1 text-sm text-slate-600">Transforme insumos em recursos nos seus prédios.</p>
+        </Link>
+      </div>
 
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
         <h2 className="font-semibold">Alertas</h2>

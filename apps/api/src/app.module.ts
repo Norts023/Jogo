@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { AuthModule } from './auth/auth.module';
 import { CompaniesModule } from './companies/companies.module';
 import { ConstructionModule } from './construction/construction.module';
+import { ProductionModule } from './production/production.module';
 import { DbModule } from './db/db.module';
 import { HealthController } from './health/health.controller';
 import { RealmsModule } from './realms/realms.module';
@@ -17,6 +18,7 @@ import { RealmsModule } from './realms/realms.module';
     RealmsModule,
     CompaniesModule,
     ConstructionModule,
+    ProductionModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

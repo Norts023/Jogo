@@ -14,6 +14,12 @@ export interface Balance {
     multiplicadorUpgradePorNivel: number;
     percentualReembolsoDemolicao: number;
   };
+  producao: {
+    loteMaximo: number;
+    qualidadeMaximaSemPesquisa: number;
+    custoInsumosEmCaixa: boolean;
+    decaimentoAbundanciaPorDia: number;
+  };
   kitInicial: Record<'tijolos' | 'tabuas' | 'concreto', number>;
 }
 

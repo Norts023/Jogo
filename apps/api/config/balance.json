@@ -11,6 +11,12 @@
     "multiplicadorUpgradePorNivel": 1,
     "percentualReembolsoDemolicao": 50
   },
+  "producao": {
+    "loteMaximo": 100000,
+    "qualidadeMaximaSemPesquisa": 0,
+    "custoInsumosEmCaixa": true,
+    "decaimentoAbundanciaPorDia": 0.2
+  },
   "kitInicial": {
     "tijolos": 200,
     "tabuas": 200,

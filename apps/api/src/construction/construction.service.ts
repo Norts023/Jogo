@@ -3,6 +3,7 @@ import { PoolClient } from 'pg';
 import { Db } from '../db/db.module';
 import { loadBalance } from '../config/balance';
 import { creditMaterials, creditMoney, debitMaterials, debitMoney, lockCompany } from '../economy/economy';
+import { settleCompany } from '../economy/settlement';
 import {
   buildCost,
   demolitionRefund,
@@ -85,18 +86,23 @@ export class ConstructionService {
   async getMap(userId: string, companyId: string) {
     return this.db.withTransaction(async (client) => {
       const company = await lockCompany(client, userId, companyId);
-      await this.settle(client, companyId);
+      await settleCompany(client, companyId);
       const b = loadBalance();
 
       const slots = await client.query<SlotRow>(
         `SELECT ls.id, ls.slot_number,
-                b.id AS building_id, b.level, b.status, b.invested_cents,
+                b.id AS building_id, b.level, b.status, b.invested_cents, b.abundance,
                 bt.id AS type_id, bt.slug, bt.name AS type_name, bt.category, bt.salary_per_hour_cents,
-                j.kind, j.to_level, j.starts_at, j.ends_at
+                bt.has_abundance,
+                j.kind, j.to_level, j.starts_at, j.ends_at,
+                pj.quantity AS prod_quantity, pj.ends_at AS prod_ends_at,
+                pr.slug AS prod_slug, pr.name AS prod_name
            FROM land_slots ls
            LEFT JOIN buildings b ON b.land_slot_id = ls.id
            LEFT JOIN building_types bt ON bt.id = b.building_type_id
            LEFT JOIN construction_jobs j ON j.building_id = b.id AND j.status = 'ativo'
+           LEFT JOIN production_jobs pj ON pj.building_id = b.id AND pj.status = 'ativo'
+           LEFT JOIN resources pr ON pr.id = pj.resource_id
           WHERE ls.company_id = $1
           ORDER BY ls.slot_number`,
         [companyId],
@@ -127,7 +133,16 @@ export class ConstructionService {
                 status: s.status,
                 investedCents: s.invested_cents,
                 salaryPerHour: s.salary_per_hour_cents,
+                abundance: s.has_abundance ? s.abundance : null,
                 type: { id: s.type_id, slug: s.slug, name: s.type_name, category: s.category },
+                production: s.prod_slug
+                  ? {
+                      resourceSlug: s.prod_slug,
+                      resourceName: s.prod_name,
+                      quantity: s.prod_quantity,
+                      endsAt: s.prod_ends_at!.toISOString(),
+                    }
+                  : null,
                 job: s.kind
                   ? { kind: s.kind, toLevel: s.to_level, startsAt: s.starts_at.toISOString(), endsAt: s.ends_at.toISOString() }
                   : null,
@@ -143,7 +158,7 @@ export class ConstructionService {
   async buyLandSlot(userId: string, companyId: string) {
     return this.db.withTransaction(async (client) => {
       const company = await lockCompany(client, userId, companyId);
-      await this.settle(client, companyId);
+      await settleCompany(client, companyId);
       const b = loadBalance();
       const owned = Number(
         (await client.query<{ n: number }>('SELECT count(*)::int AS n FROM land_slots WHERE company_id = $1', [companyId])).rows[0].n,
@@ -166,7 +181,7 @@ export class ConstructionService {
   async startBuild(userId: string, companyId: string, landSlotId: string, buildingTypeId: number) {
     return this.db.withTransaction(async (client) => {
       await lockCompany(client, userId, companyId);
-      await this.settle(client, companyId);
+      await settleCompany(client, companyId);
 
       const slot = await client.query<{ id: string }>(
         'SELECT id FROM land_slots WHERE id = $1 AND company_id = $2',
@@ -196,12 +211,13 @@ export class ConstructionService {
   async upgrade(userId: string, companyId: string, buildingId: string) {
     return this.db.withTransaction(async (client) => {
       await lockCompany(client, userId, companyId);
-      await this.settle(client, companyId);
+      await settleCompany(client, companyId);
       const b = loadBalance();
 
       const bld = await this.getBuildingForUpdate(client, companyId, buildingId);
       if (bld.status !== 'pronto') throw new ConflictException('O prédio ainda está em construção');
       if (await this.hasActiveJob(client, buildingId)) throw new ConflictException('Já existe uma obra em andamento neste prédio');
+      if (await this.hasActiveProduction(client, buildingId)) throw new ConflictException('Aguarde a produção terminar antes de melhorar o prédio');
       if (bld.level >= b.construcao.maxNivelPredio) throw new UnprocessableEntityException('Nível máximo do prédio atingido');
 
       const cost = upgradeCost(bld.type, bld.level, b.construcao.multiplicadorUpgradePorNivel);
@@ -219,11 +235,12 @@ export class ConstructionService {
   async demolish(userId: string, companyId: string, buildingId: string) {
     return this.db.withTransaction(async (client) => {
       await lockCompany(client, userId, companyId);
-      await this.settle(client, companyId);
+      await settleCompany(client, companyId);
       const b = loadBalance();
 
       const bld = await this.getBuildingForUpdate(client, companyId, buildingId);
       if (await this.hasActiveJob(client, buildingId)) throw new ConflictException('Aguarde a obra terminar para demolir');
+      if (await this.hasActiveProduction(client, buildingId)) throw new ConflictException('Aguarde a produção terminar para demolir');
 
       const refund = demolitionRefund(bld.invested, b.construcao.percentualReembolsoDemolicao);
       await client.query('DELETE FROM buildings WHERE id = $1', [buildingId]);
@@ -233,24 +250,6 @@ export class ConstructionService {
   }
 
   // ---------- Internos ----------
-
-  /**
-   * Resolve jobs vencidos (avaliação preguiçosa): marca concluído e aplica o nível
-   * ao prédio. Idempotente. Deve rodar dentro de transação com a empresa travada.
-   */
-  async settle(client: PoolClient, companyId: string): Promise<number> {
-    const { rowCount } = await client.query(
-      `WITH done AS (
-         UPDATE construction_jobs SET status = 'concluido'
-          WHERE company_id = $1 AND status = 'ativo' AND ends_at <= now()
-          RETURNING building_id, to_level
-       )
-       UPDATE buildings b SET level = d.to_level, status = 'pronto', updated_at = now()
-         FROM done d WHERE b.id = d.building_id`,
-      [companyId],
-    );
-    return rowCount ?? 0;
-  }
 
   private async insertJob(
     client: PoolClient,
@@ -273,6 +272,14 @@ export class ConstructionService {
   private async hasActiveJob(client: PoolClient, buildingId: string): Promise<boolean> {
     const { rowCount } = await client.query(
       "SELECT 1 FROM construction_jobs WHERE building_id = $1 AND status = 'ativo'",
+      [buildingId],
+    );
+    return (rowCount ?? 0) > 0;
+  }
+
+  private async hasActiveProduction(client: PoolClient, buildingId: string): Promise<boolean> {
+    const { rowCount } = await client.query(
+      "SELECT 1 FROM production_jobs WHERE building_id = $1 AND status = 'ativo'",
       [buildingId],
     );
     return (rowCount ?? 0) > 0;
@@ -317,6 +324,12 @@ interface SlotRow {
   level: number;
   status: string;
   invested_cents: number;
+  abundance: number;
+  has_abundance: boolean;
+  prod_quantity: number | null;
+  prod_ends_at: Date | null;
+  prod_slug: string | null;
+  prod_name: string | null;
   type_id: number | null;
   slug: string | null;
   type_name: string | null;

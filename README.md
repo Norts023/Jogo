@@ -1,7 +1,7 @@
 # Império S.A.
 
 Jogo de navegador, multiplayer e persistente, de gestão de empresas em tempo real.
-Este README cobre as **Fases 1 e 2 (Fundação, Terrenos e construção)**. Veja `ROADMAP.md` e `DECISOES.md`.
+Este README cobre as **Fases 1 a 3 (Fundação, Terrenos e construção, Produção)**. Veja `ROADMAP.md` e `DECISOES.md`.
 
 ## Estrutura
 
@@ -66,6 +66,9 @@ O e2e cria/limpa dados nas tabelas de usuários, empresas e ledger. Use um banco
 | POST | `/api/companies/:id/buildings/:buildingId/upgrade` | Bearer | Melhora o prédio um nível |
 | POST | `/api/companies/:id/buildings/:buildingId/demolish` | Bearer | Demole e devolve 50% do investido em dinheiro |
 | GET | `/api/building-types` | Bearer | Catálogo de prédios com custos e tempos |
+| GET | `/api/resources` | Bearer | Catálogo de recursos: produtor, taxa, preço e receita |
+| GET | `/api/companies/:id/production/quote` | Bearer | Cotação: tempo, salário, insumos (com o que falta) e se pode iniciar |
+| POST | `/api/companies/:id/production` | Bearer | Inicia produção `{ buildingId, resourceSlug, quantity, quality? }` |
 
 ## Checklist de teste manual
 
@@ -107,8 +110,18 @@ Ambiente: `docker compose up --build` ou o modo local.
 - [ ] "Demolir" pede confirmação e devolve 50% do investido ao caixa.
 - [ ] Em 390 px a grade vira uma coluna e nada transborda na horizontal.
 
+## Checklist de teste manual — Fase 3
+
+- [ ] Construa um poço e uma usina: produzir água e energia não pede insumos e só cobra salário.
+- [ ] Na tela "Produção", escolher uma fazenda e "Sementes" mostra insumos em vermelho enquanto faltar água e energia.
+- [ ] Com insumos suficientes, a cotação mostra o tempo, o salário e o custo total (incluindo insumos), e "Produzir" debita o caixa.
+- [ ] Durante a produção, o card mostra a contagem regressiva e não aceita nova produção no mesmo prédio.
+- [ ] Ao vencer, o produto aparece no "Materiais" da tela de terrenos sem recarregar a página.
+- [ ] Mina: o card mostra "Jazida: X%" e a cotação fica mais lenta quando a jazida cai.
+- [ ] Quantidade acima de 100.000 ou qualidade acima de Q0 são recusadas com mensagem clara.
+
 ## Estado desta entrega
 
-- Testes automatizados: API 9 unitários + 30 e2e (incluindo concorrência em empresa, construção e upgrade), web 3 unitários.
+- Testes automatizados: API 18 unitários + 44 e2e (incluindo concorrência em empresa, construção, upgrade e produção), web 3 unitários.
 - Build do front e da API validados localmente.
 - Os Dockerfiles e o `docker-compose.yml` foram escritos, mas **não executados** ainda. Valide com `docker compose up --build`.

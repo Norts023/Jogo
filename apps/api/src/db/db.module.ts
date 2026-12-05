@@ -5,6 +5,8 @@ import { loadEnv } from '../config/env';
 // BIGINT (OID 20) volta como número. Dinheiro em centavos cabe com folga em
 // Number.MAX_SAFE_INTEGER (~9e15 centavos = R$ 90 trilhões).
 types.setTypeParser(20, (v) => Number(v));
+// NUMERIC (OID 1700) para abundância e taxas: valores de balanceamento com decimais.
+types.setTypeParser(1700, (v) => Number(v));
 
 export const DB_POOL = Symbol('DB_POOL');
 

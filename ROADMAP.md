@@ -6,7 +6,7 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 |------|------|--------|
 | 1 | Fundação: projeto, Docker, auth, empresa, reinos, painel vazio | ✅ código e testes (Docker pendente de execução) |
 | 2 | Prédios e construção: terrenos, construir, upgrade, jobs de tempo | ✅ código e testes |
-| 3 | Produção: catálogo de recursos, receitas, estoque, produção por timestamp | ⬜ |
+| 3 | Produção: catálogo de recursos, receitas, estoque, produção por timestamp | ✅ código e testes |
 | 4 | Mercado: ofertas, compra, taxas, transporte, histórico de preços, WebSocket | ⬜ |
 | 5 | Varejo NPC: lojas, demanda, saturação | ⬜ |
 | 6 | Qualidade e pesquisa | ⬜ |
@@ -42,3 +42,18 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 - Cobrança de salários dos prédios: fase 3, junto com a produção.
 - Sweep agendado para resolver obras vencidas sem acesso do jogador: não necessário para corretude (a resolução é preguiçosa), entra com notificações (fase 10).
 - Materiais demolidos não são reembolsados.
+
+## Fase 3 — o que entrou
+- Catálogo de 14 recursos (base, agricultura, mineração, alimentos, construção, manufatura), cada um com produtor, taxa, preço de referência e receita.
+- Produção por timestamp: cotação (`GET .../production/quote`) e início (`POST .../production`). Reserva de insumos, cobrança de salário e custo de insumos, tudo em transação.
+- Abundância de poços e minas, com decaimento preguiçoso (0,2 ponto/dia) e efeito direto no tempo.
+- Liquidação centralizada (`settleCompany`): obras, produção e abundância.
+- Qualidade parametrizada (Q0 até a pesquisa).
+- Front: tela "Produção" com cotação em tempo real, insumos faltantes em vermelho e contagem regressiva.
+- Testes: API 18 unitários (cálculo puro) + 44 e2e (inclui 3 cenários de concorrência, idempotência de liquidação e invariante do ledger). Front 3 unitários.
+
+## Pendências conscientes da fase 3
+- Bônus de executivos (fase 7) e overhead (fase 7): o fator fica em 1 e 0.
+- Cancelar produção em andamento não existe ainda.
+- Regeneração de abundância não existe (ver D-017).
+- Insumos de qualidade > 0 não são consumidos (só Q0, até a fase 6).

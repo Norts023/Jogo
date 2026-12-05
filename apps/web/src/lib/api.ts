@@ -91,8 +91,35 @@ export interface CompanyMap {
       status: 'construindo' | 'pronto';
       investedCents: number;
       salaryPerHour: number;
+      abundance: number | null;
       type: { id: number; slug: string; name: string; category: string };
       job: { kind: 'construcao' | 'upgrade'; toLevel: number; startsAt: string; endsAt: string } | null;
+      production: { resourceSlug: string; resourceName: string; quantity: number; endsAt: string } | null;
     } | null;
   }[];
+}
+
+export interface Resource {
+  slug: string;
+  name: string;
+  category: string;
+  producer: { typeId: number; slug: string; name: string } | null;
+  unitsPerHourPerLevel: number;
+  referencePrice: number;
+  inputs: { slug: string; name: string; qtyPerUnit: number; referencePrice: number }[];
+}
+
+export interface ProductionQuote {
+  resource: { slug: string; name: string };
+  quantity: number;
+  quality: number;
+  hours: number;
+  seconds: number;
+  salaryCents: number;
+  inputCostCents: number;
+  totalCents: number;
+  inputs: { slug: string; need: number; unitPriceCents: number; costCents: number; have: number }[];
+  shortages: { slug: string; missing: number }[];
+  money: number;
+  canStart: boolean;
 }

@@ -143,3 +143,28 @@ export async function creditMaterials(
     );
   }
 }
+
+/** Credita estoque por id de recurso e qualidade, com linha de auditoria. */
+export async function creditInventoryById(
+  client: PoolClient,
+  companyId: string,
+  resourceId: number,
+  quality: number,
+  quantity: number,
+  reason: string,
+  ref: string,
+): Promise<number> {
+  if (!Number.isInteger(quantity) || quantity <= 0) throw new Error(`creditInventoryById: quantidade inválida ${quantity}`);
+  const { rows } = await client.query<{ quantity: number }>(
+    `INSERT INTO inventory (company_id, resource_id, quality, quantity) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (company_id, resource_id, quality) DO UPDATE SET quantity = inventory.quantity + EXCLUDED.quantity
+     RETURNING quantity`,
+    [companyId, resourceId, quality, quantity],
+  );
+  await client.query(
+    `INSERT INTO inventory_movements (company_id, resource_id, quality, delta, balance_after, reason, ref)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [companyId, resourceId, quality, quantity, rows[0].quantity, reason, ref],
+  );
+  return rows[0].quantity;
+}

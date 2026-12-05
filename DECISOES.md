@@ -69,3 +69,21 @@ Registro das decisões tomadas. Cada item: decisão, motivo e o que muda se for 
 - **Locks:** toda operação econômica trava a linha da empresa (`lockCompany`, FOR UPDATE) antes de tocar em caixa, estoque ou prédio. Essa é a ordem de locks do sistema. Por isso `debitMaterials` não usa FOR UPDATE próprio (não é permitido no lado nulo de um LEFT JOIN).
 - **Salários dos prédios** são armazenados (`salary_per_hour_cents`), mas **não são cobrados ainda**. A cobrança acontece com a produção, na fase 3 (seção 3.5 do prompt).
 - **Invariante testada:** a soma do ledger de cada empresa é igual ao caixa, inclusive após construções, upgrades, demolições e compras de terreno, e sob concorrência.
+
+## D-015 — Catálogo de recursos, receitas e preços (fase 3)
+- **Catálogo** em `resources`: cada recurso tem o prédio produtor (`building_type_id`), taxa em unidades/h por nível e preço de referência NPC em centavos. Receitas em `recipe_inputs` (insumos por unidade). Tudo editável no banco.
+- **Cadeias:** água (poço) e energia (usina) não têm insumos e são o ponto de partida. Sementes, madeira e argila/pedra/minério usam energia e água. Alimentos, tijolos, tábuas, concreto, aço e peças são fabricados. Os materiais de construção da fase 2 agora são produzíveis, então a economia fecha sem depender do kit inicial.
+- **Fórmula:** `tempo = quantidade / (taxa × nível × abundância)` e `custo = salário/h × tempo + custo_insumos` (prompt, 3.5). Bônus de executivos e overhead entram na fase 7; até lá o fator fica em 1 e o overhead em 0.
+
+## D-016 — Produção por timestamp e reserva
+- **Início:** insumos saem do estoque e salários + custo de insumos são debitados na hora (ledger `producao`). Um job em `production_jobs` guarda o que foi reservado.
+- **Conclusão:** preguiçosa, como as obras. Ao vencer, o produto entra no estoque com linha de auditoria. A liquidação centralizada está em `economy/settlement.ts` (obras, produção e abundância) e roda sempre dentro da transação com a empresa travada.
+- **Um prédio produz uma coisa por vez** (índice único parcial). Upgrade e demolição ficam bloqueados durante a produção.
+- **Custo de insumos em caixa:** a fórmula do prompt inclui o custo de insumos, então está ligado por padrão (`custoInsumosEmCaixa`). Pode ser desligado em `balance.json` se o balanceamento pedir: os insumos continuam sendo consumidos, só não são cobrados em dinheiro.
+
+## D-017 — Abundância (jazidas)
+- Poço e mina têm `has_abundance`. A abundância (0–100) de cada prédio decai 0,2 ponto por dia, aplicado de forma preguiçosa. Com abundância `a`, o tempo é multiplicado por `100/a`. Jazida esgotada (0) bloqueia a produção.
+- A abundância não se regenera hoje, como o prompt descreve ("reduz com o tempo"). Se o balanceamento pedir regeneração ou reset por exploração, a mudança fica localizada em `settleAbundance`.
+
+## D-018 — Qualidade (Q0..Q12)
+- A pesquisa é a fase 6, então o limite atual é `qualidadeMaximaSemPesquisa = 0`. O cálculo já recebe `maxQuality`, e a fase 6 só precisa alimentar esse valor com o nível de pesquisa.
