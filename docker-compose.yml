@@ -1,0 +1,47 @@
+# Ambiente de desenvolvimento/integração completo.
+#   cp .env.example .env && docker compose up --build
+# Front: http://localhost:8080   API: http://localhost:3000/api/health
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-imperio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-imperio}
+      POSTGRES_DB: ${POSTGRES_DB:-imperio}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-imperio}"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-imperio}:${POSTGRES_PASSWORD:-imperio}@db:5432/${POSTGRES_DB:-imperio}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      PORT: 3000
+    ports: ["3000:3000"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports: ["8080:80"]
+    depends_on: [api]
+
+volumes:
+  pgdata:

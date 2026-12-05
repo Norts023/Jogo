@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
+import { AuthModule } from './auth/auth.module';
+import { CompaniesModule } from './companies/companies.module';
+import { DbModule } from './db/db.module';
+import { HealthController } from './health/health.controller';
+import { RealmsModule } from './realms/realms.module';
+
+@Module({
+  imports: [
+    DbModule,
+    // Limite global: 120 requisições por minuto por IP. Rotas de auth têm limite próprio mais baixo.
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: Number(process.env.GLOBAL_RATE_LIMIT ?? 120) }]),
+    AuthModule,
+    RealmsModule,
+    CompaniesModule,
+  ],
+  controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class AppModule {}

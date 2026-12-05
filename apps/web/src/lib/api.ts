@@ -1,0 +1,69 @@
+const BASE = import.meta.env.VITE_API_URL ?? '/api';
+const TOKEN_KEY = 'imperio.token';
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export const session = {
+  getToken: () => localStorage.getItem(TOKEN_KEY),
+  setToken: (token: string) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+interface RequestOptions {
+  method?: 'GET' | 'POST';
+  body?: unknown;
+}
+
+/** Cliente HTTP mínimo: adiciona o Bearer token e normaliza erros da API. */
+export async function api<T>(path: string, { method = 'GET', body }: RequestOptions = {}): Promise<T> {
+  const token = session.getToken();
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    if (res.status === 401 && token) session.clear();
+    const raw = data?.message;
+    const message = Array.isArray(raw) ? raw.join(', ') : (raw ?? 'Erro inesperado');
+    throw new ApiError(res.status, message);
+  }
+  return data as T;
+}
+
+export interface User {
+  id: string;
+  email: string;
+}
+
+export interface Realm {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  startingCapital: number;
+  myCompanyId: string | null;
+}
+
+export interface Company {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  money: number;
+  companyLevel: number;
+  companyValue: number;
+  creditRating: string | null;
+  createdAt: string;
+  realm: { id: number; slug: string; name: string };
+}
