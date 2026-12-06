@@ -1,9 +1,10 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { Db } from '../db/db.module';
-import { debitMoney, lockCompany } from '../economy/economy';
+import { debitMoney, executiveBonusBp, lockCompany } from '../economy/economy';
 import { settleCompany } from '../economy/settlement';
 import { researchState, ProjetoPesquisa } from './research.math';
+import { reducedDuration } from '../executives/executives.math';
 
 interface ProjectRow extends ProjetoPesquisa {
   id: number;
@@ -62,11 +63,12 @@ export class ResearchService {
       if (state.reason) throw new UnprocessableEntityException(state.reason);
 
       await debitMoney(client, companyId, project.costCents, 'pesquisa', { projeto: project.slug });
+      const seconds = reducedDuration(project.duration_seconds, await executiveBonusBp(client, companyId, 'pesquisa'));
       const { rows } = await client.query<{ ends_at: Date }>(
         `INSERT INTO company_research (company_id, project_id, status, starts_at, ends_at)
          VALUES ($1, $2, 'ativo', now(), now() + make_interval(secs => $3))
          RETURNING ends_at`,
-        [companyId, project.id, project.duration_seconds],
+        [companyId, project.id, seconds],
       );
       return { slug: project.slug, endsAt: rows[0].ends_at.toISOString() };
     });

@@ -1,7 +1,7 @@
 # Império S.A.
 
 Jogo de navegador, multiplayer e persistente, de gestão de empresas em tempo real.
-Este README cobre as **Fases 1 a 6 (Fundação, Terrenos e construção, Produção, Mercado, Varejo NPC, Qualidade e pesquisa)**. Veja `ROADMAP.md` e `DECISOES.md`.
+Este README cobre as **Fases 1 a 7 (Fundação, Terrenos e construção, Produção, Mercado, Varejo NPC, Qualidade e pesquisa, Executivos e overhead)**. Veja `ROADMAP.md` e `DECISOES.md`.
 
 ## Estrutura
 
@@ -162,8 +162,17 @@ Ambiente: `docker compose up --build` ou o modo local.
 - [ ] Vender em Q3 não consome transporte de Q3; o transporte sai de Q0.
 - [ ] Em 390 px, o seletor de qualidade e a lista de projetos não transbordam.
 
+## Checklist de teste manual — Fase 7
+
+- [ ] Na tela "Executivos e overhead", o overhead por hora é zero antes de construir loja ou laboratório.
+- [ ] Construir uma loja aumenta o overhead por hora em R$ 20. Contratar o diretor de operações aumenta em R$ 25.
+- [ ] Contratar um cargo debita o custo e o cargo fica "Contratado". Um segundo clique não contrata de novo.
+- [ ] Com caixa insuficiente para o overhead, aparece o aviso de atraso; quando entra dinheiro, o atraso some.
+- [ ] Demitir remove o bônus e o salário na hora.
+- [ ] Em 390 px, os cartões de cargo e o resumo cabem na tela.
+
 ## Estado desta entrega
 
-- Testes automatizados: API 45 unitários + 81 e2e (incluindo concorrência em empresa, construção, upgrade, produção, mercado, varejo e pesquisa), web 5 unitários.
+- Testes automatizados: API 52 unitários + 88 e2e (incluindo concorrência em empresa, construção, upgrade, produção, mercado, varejo, pesquisa e executivos), web 5 unitários.
 - Build do front e da API validados localmente.
 - Os Dockerfiles e o `docker-compose.yml` foram escritos, mas **não executados** ainda. Valide com `docker compose up --build`.

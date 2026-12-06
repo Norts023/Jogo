@@ -125,3 +125,19 @@ Registro das decisões tomadas. Cada item: decisão, motivo e o que muda se for 
 - **Insumos continuam em Q0.** A alternativa seria exigir insumos de qualidade Q>0 na receita. Isso cria um problema de ovo e galinha: nenhum insumo Q>0 existe antes de alguém produzir em Q>0. Por isso, produzir em Qn usa insumos Q0 e paga uma sobretaxa de 10% por nível sobre o custo base (salário + insumos). O tempo não muda. O estoque resultante entra na qualidade Qn.
 - **Venda no mercado.** Só anuncia até o limite da empresa. A faixa de preço sobe 10% por nível sobre a referência (Q3 = referência × 1,30). O produto sai do estoque na qualidade anunciada. **O transporte sempre sai de Q0.** Isso corrige um bug da fase 4: o transporte era debitado com a qualidade do produto, então vender em Q>0 falharia sem estoque de transporte Q>0. Os testes de qualidade pegaram o problema.
 - **Pendências deste desenho:** qualidade não é atributo do insumo, então uma receita não depende da qualidade do material. Se o jogo precisar disso, a mudança é de receita, não de limite. Sem pesquisa paralela, sem efeito de qualidade no varejo (fica para a fase 7 ou depois), e o catálogo de projetos é fixo em migração (o painel admin da fase 11 edita).
+
+## D-023 — Executivos e overhead (fase 7)
+- **Executivos: um de cada cargo por empresa.** Três cargos no catálogo (`executive_roles`), cada um com um bônus e um custo de contratação:
+  - Diretor de operações: +10% na taxa de produção (tempo menor, salário de produção menor).
+  - Diretor comercial: +10% no potencial das lojas.
+  - Diretor de P&D: −15% na duração das pesquisas.
+  Contratar debita o custo pelo ledger. Demitir não devolve nada, e o salário já cobrado até então fica cobrado.
+- **Overhead cobra só prédios que não produzem e executivos.** Loja e laboratório (tipos sem receita de produção) cobram o salário/hora desde o momento em que ficaram prontos (`buildings.ready_at`). Executivos cobram desde a contratação. **Prédios produtivos não entram:** continuam pagando salário só pelo tempo de produção (D-016). O armazém é produtivo (gera transporte), então também não entra.
+- **Cobrança preguiçosa e exata.** Em cada liquidação, cobra-se `salário × segundos desde o último acerto`, a partir do início de cada fonte (`GREATEST(último acerto, pronto/contratação)`). A fração de centavo fica em `overhead_carry`, então dividir o intervalo não muda o total cobrado (teste unitário).
+- **Caixa insuficiente não quebra a liquidação.** O overhead paga o que o caixa cobre e o resto vira `overhead_arrears_cents`. O atraso é quitado primeiro quando houver caixa. O caixa nunca fica negativo. Vale a pena lembrar que o atraso é uma dívida real, e a fase 8 (finanças, inadimplência e rating) deve usá-lo, não criar outro mecanismo.
+- **Bônus aplicados onde o cálculo acontece:** taxa na cotação e no início da produção (`productionBonusBp`), potencial na simulação do varejo (`bonusBp`), duração na abertura da pesquisa.
+
+**Aproximações conscientes:**
+- Os bônus são de cargo fixo, sem nível de executivo. Um executivo mais experiente, com nível e custo crescentes, pode vir no balanceamento (fase 11).
+- O salário dos executivos e o custo de contratação são uma primeira calibração. Fase 11 ajusta com o simulador.
+- Após uma demissão, o bônus some na hora. Não há carência.

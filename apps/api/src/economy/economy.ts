@@ -180,3 +180,14 @@ export async function companyMaxQuality(client: PoolClient, companyId: string): 
   );
   return rows[0].q;
 }
+
+/** Bônus somado dos executivos contratados de um tipo ('producao' | 'varejo' | 'pesquisa'), em basis points. */
+export async function executiveBonusBp(client: PoolClient, companyId: string, kind: string): Promise<number> {
+  const { rows } = await client.query<{ bp: number }>(
+    `SELECT COALESCE(SUM(er.bonus_bp), 0)::int AS bp
+       FROM company_executives ce JOIN executive_roles er ON er.id = ce.role_id
+      WHERE ce.company_id = $1 AND er.bonus_kind = $2`,
+    [companyId, kind],
+  );
+  return rows[0].bp;
+}

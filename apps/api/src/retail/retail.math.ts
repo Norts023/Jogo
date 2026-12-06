@@ -20,6 +20,7 @@ export interface RetailParams {
   saturationRef: number;
   halfLifeHours: number;
   maxHours: number;
+  bonusBp?: number; // bônus do diretor comercial (1000 = +10% no potencial)
 }
 
 export interface ShelfState {
@@ -44,7 +45,8 @@ export function saturationFactor(saturation: number, saturationRef: number): num
 /** Unidades que a loja conseguiria vender por hora, sem considerar o estoque da prateleira. */
 export function potentialPerHour(p: RetailParams, saturation: number): number {
   const pf = priceFactor(p.priceCents, p.referencePriceCents, p.elasticity, p.priceFactorMax);
-  return ((p.unitsPerDayPerLevel * p.level) / 24) * pf * saturationFactor(saturation, p.saturationRef);
+  const bonus = (10000 + (p.bonusBp ?? 0)) / 10000;
+  return ((p.unitsPerDayPerLevel * p.level) / 24) * pf * saturationFactor(saturation, p.saturationRef) * bonus;
 }
 
 /**
@@ -80,7 +82,7 @@ export function settleRetail(p: RetailParams, state: ShelfState, elapsedHours: n
 
 /** Monta os parâmetros da simulação a partir de uma linha da prateleira e da configuração. */
 export function buildRetailParams(
-  row: { unitsPerDayPerLevel: number; level: number; priceCents: number; referencePriceCents: number },
+  row: { unitsPerDayPerLevel: number; level: number; priceCents: number; referencePriceCents: number; bonusBp?: number },
   cfg: VarejoConfig,
 ): RetailParams {
   return {
@@ -93,5 +95,6 @@ export function buildRetailParams(
     saturationRef: cfg.saturacaoReferencia,
     halfLifeHours: cfg.meiaVidaSaturacaoHoras,
     maxHours: cfg.horasMaximasPorLiquidacao,
+    bonusBp: row.bonusBp ?? 0,
   };
 }

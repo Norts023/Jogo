@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, UnprocessableEntityException } from '@ne
 import { PoolClient } from 'pg';
 import { Db } from '../db/db.module';
 import { loadBalance } from '../config/balance';
-import { creditMaterials, debitMaterials, lockCompany } from '../economy/economy';
+import { creditMaterials, debitMaterials, executiveBonusBp, lockCompany } from '../economy/economy';
 import { settleCompany } from '../economy/settlement';
 import { priceBounds } from '../market/market.math';
 import { buildRetailParams, potentialPerHour } from './retail.math';
@@ -51,6 +51,7 @@ export class RetailService {
       await lockCompany(client, userId, companyId);
       await settleCompany(client, companyId);
       const cfg = loadBalance().varejo;
+      const bonusBp = await executiveBonusBp(client, companyId, 'varejo');
 
       const { rows: stores } = await client.query<{ id: string; level: number; status: string }>(
         `SELECT b.id, b.level, b.status
@@ -97,6 +98,7 @@ export class RetailService {
                 level: l.level,
                 priceCents: l.price_cents,
                 referencePriceCents: l.reference_price_cents,
+                bonusBp,
               },
               cfg,
             );

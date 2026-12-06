@@ -23,6 +23,7 @@ export interface ProducaoCalc {
   maxQuality: number;
   custoInsumosEmCaixa: boolean;
   qualityCostBpPerLevel?: number; // sobretaxa por nível de qualidade, em basis points (padrão 0)
+  productionBonusBp?: number; // bônus do diretor de operações: aumenta a taxa (padrão 0)
 }
 
 export interface CotacaoProducao {
@@ -45,7 +46,8 @@ export function quoteProduction(p: ProducaoCalc): CotacaoProducao {
   if (p.hasAbundance && p.abundancePct <= 0) {
     throw new ProducaoBloqueadaError('Jazida esgotada');
   }
-  const perHour = p.ratePerHourPerLevel * p.level * abundanceFactor;
+  const bonus = (10000 + (p.productionBonusBp ?? 0)) / 10000;
+  const perHour = p.ratePerHourPerLevel * p.level * abundanceFactor * bonus;
   if (perHour <= 0) {
     throw new ProducaoBloqueadaError('Este prédio não tem taxa de produção para este recurso');
   }

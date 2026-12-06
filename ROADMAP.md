@@ -10,7 +10,7 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 | 4 | Mercado: ofertas, compra, taxas, transporte, histórico de preços, WebSocket | ✅ código e testes |
 | 5 | Varejo NPC: lojas, demanda, saturação | ✅ código e testes |
 | 6 | Qualidade e pesquisa | ✅ código e testes |
-| 7 | Executivos e overhead | ⬜ |
+| 7 | Executivos e overhead | ✅ código e testes |
 | 8 | Finanças: empréstimos (banco e P2P), rating, inadimplência, títulos, relatórios | ⬜ |
 | 9 | Missões e leilões | ⬜ |
 | 10 | Social: ranking, conquistas, chat, notificações, enciclopédia | ⬜ |
@@ -103,4 +103,19 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 - Efeito de qualidade no varejo ainda não existe.
 - Catálogo de pesquisas fixo em migração; o painel admin (fase 11) edita.
 - Telas de pesquisa e qualidade não conferidas por screenshot em 390 px nesta entrega.
+
+## Fase 7 — o que entrou
+- Três cargos de executivo (operações, comercial, P&D), um por empresa, com bônus de produção, varejo e pesquisa. Contratar e demitir pelo ledger.
+- Overhead: lojas e laboratórios cobram salário/hora desde que ficaram prontos; executivos desde a contratação. Cobrança preguiçosa, sem perda de centavo.
+- Atraso de overhead quando o caixa não cobre. Quitado primeiro quando houver caixa.
+- Front: tela "Executivos e overhead" com caixa, overhead por hora, atraso, contratar e demitir. Link no painel.
+- Migração 007 (ready_at, estado do overhead, cargos e contratos).
+- Testes: API 52 unitários (7 novos: acumulação, pagamento parcial, duração com bônus) + 88 e2e (7 novos: contratação, overhead em 10 h, atraso e quitação, bônus de produção e de pesquisa, demissão). Web 5 unitários.
+
+## Pendências conscientes da fase 7
+- Executivos sem nível nem progressão (ver D-023).
+- Bônus comercial: testado só em unitário (potencial do varejo), não em e2e.
+- Custos de executivo e de contratação são calibração inicial; fase 11 ajusta.
+- Atraso de overhead ainda não tem juros nem consequência. A fase 8 (inadimplência) define isso.
+- Telas de executivos não conferidas por screenshot em 390 px nesta entrega.
 

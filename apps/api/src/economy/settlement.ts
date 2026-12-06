@@ -1,7 +1,8 @@
 import { PoolClient } from 'pg';
 import { loadBalance } from '../config/balance';
 import { buildRetailParams, settleRetail as simulateRetail } from '../retail/retail.math';
-import { creditInventoryById, creditMoney } from './economy';
+import { accrueOverhead, payOverhead } from '../executives/executives.math';
+import { creditInventoryById, creditMoney, debitMoney, executiveBonusBp } from './economy';
 
 /**
  * Liquidação preguiçosa da empresa: aplica tudo que venceu desde a última vez.
@@ -14,6 +15,7 @@ import { creditInventoryById, creditMoney } from './economy';
  */
 export async function settleCompany(client: PoolClient, companyId: string): Promise<void> {
   await settleConstructions(client, companyId);
+  await settleOverhead(client, companyId);
   await settleProduction(client, companyId);
   await settleAbundance(client, companyId);
   await settleRetail(client, companyId);
@@ -33,9 +35,9 @@ async function settleConstructions(client: PoolClient, companyId: string): Promi
     `WITH done AS (
        UPDATE construction_jobs SET status = 'concluido'
         WHERE company_id = $1 AND status = 'ativo' AND ends_at <= now()
-        RETURNING building_id, to_level
+        RETURNING building_id, to_level, ends_at
      )
-     UPDATE buildings b SET level = d.to_level, status = 'pronto', updated_at = now()
+     UPDATE buildings b SET level = d.to_level, status = 'pronto', ready_at = COALESCE(b.ready_at, d.ends_at), updated_at = now()
        FROM done d WHERE b.id = d.building_id`,
     [companyId],
   );
@@ -66,6 +68,43 @@ async function settleAbundance(client: PoolClient, companyId: string): Promise<v
   );
 }
 
+/**
+ * Overhead: salário/hora de prédios que não produzem (loja, laboratório: tipo sem receita de produção)
+ * e de executivos, desde o último acerto. Paga o que o caixa cobre; o resto vira atraso.
+ * Prédios produtivos continuam pagando salário só pelo tempo de produção (fase 3).
+ */
+async function settleOverhead(client: PoolClient, companyId: string): Promise<void> {
+  const { rows: parts } = await client.query<{ rate: number; seconds: number }>(
+    `SELECT bt.salary_per_hour_cents AS rate,
+            EXTRACT(EPOCH FROM (now() - GREATEST(c.overhead_settled_at, b.ready_at))) AS seconds
+       FROM buildings b
+       JOIN companies c ON c.id = b.company_id
+       JOIN building_types bt ON bt.id = b.building_type_id
+      WHERE b.company_id = $1 AND b.status = 'pronto' AND b.ready_at IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM resources r WHERE r.building_type_id = bt.id)
+     UNION ALL
+     SELECT er.salary_per_hour_cents AS rate,
+            EXTRACT(EPOCH FROM (now() - GREATEST(c.overhead_settled_at, ce.hired_at))) AS seconds
+       FROM company_executives ce
+       JOIN executive_roles er ON er.id = ce.role_id
+       JOIN companies c ON c.id = ce.company_id
+      WHERE ce.company_id = $1`,
+    [companyId],
+  );
+  const { rows: co } = await client.query<{ money: number; carry: number; arrears: number }>(
+    `SELECT money_cents AS money, overhead_carry AS carry, overhead_arrears_cents AS arrears FROM companies WHERE id = $1`,
+    [companyId],
+  );
+  const rateSeconds = parts.reduce((s, p) => s + Number(p.rate) * Math.max(0, Number(p.seconds)), 0);
+  const acc = accrueOverhead(rateSeconds, Number(co[0].carry));
+  const pay = payOverhead(Number(co[0].money), Number(co[0].arrears), acc.due);
+  if (pay.paid > 0) await debitMoney(client, companyId, pay.paid, 'overhead', { atraso: pay.arrears });
+  await client.query(
+    `UPDATE companies SET overhead_settled_at = now(), overhead_carry = $2, overhead_arrears_cents = $3, updated_at = now() WHERE id = $1`,
+    [companyId, acc.carry, pay.arrears],
+  );
+}
+
 interface RetailRow {
   id: string;
   price_cents: number;
@@ -85,6 +124,7 @@ interface RetailRow {
  */
 async function settleRetail(client: PoolClient, companyId: string): Promise<void> {
   const cfg = loadBalance().varejo;
+  const bonusBp = await executiveBonusBp(client, companyId, 'varejo');
   const { rows } = await client.query<RetailRow>(
     `SELECT l.id, l.price_cents, l.shelf_quantity, l.saturation, l.sales_carry,
             EXTRACT(EPOCH FROM (now() - l.simulated_until)) / 3600 AS hours_elapsed,
@@ -110,6 +150,7 @@ async function settleRetail(client: PoolClient, companyId: string): Promise<void
           level: r.level,
           priceCents: r.price_cents,
           referencePriceCents: r.reference_price_cents,
+          bonusBp,
         },
         cfg,
       ),

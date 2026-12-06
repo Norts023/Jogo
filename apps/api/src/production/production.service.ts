@@ -2,7 +2,7 @@ import { ConflictException, Injectable, NotFoundException, UnprocessableEntityEx
 import { PoolClient } from 'pg';
 import { Db } from '../db/db.module';
 import { loadBalance } from '../config/balance';
-import { companyMaxQuality, debitMaterials, debitMoney, lockCompany } from '../economy/economy';
+import { companyMaxQuality, debitMaterials, debitMoney, executiveBonusBp, lockCompany } from '../economy/economy';
 import { settleCompany } from '../economy/settlement';
 import { ProducaoBloqueadaError, quoteProduction, ProducaoCalc } from './production.math';
 
@@ -60,7 +60,7 @@ export class ProductionService {
       await lockCompany(client, userId, companyId);
       await settleCompany(client, companyId);
       const ctx = await this.loadContext(client, companyId, buildingId, resourceSlug);
-      const calc = this.toCalc(ctx, quantity, quality, await companyMaxQuality(client, companyId));
+      const calc = this.toCalc(ctx, quantity, quality, await companyMaxQuality(client, companyId), await executiveBonusBp(client, companyId, 'producao'));
       const q = this.quoteOrThrow(calc);
       const { rows } = await client.query<{ slug: string; quantity: number }>(
         `SELECT r.slug, COALESCE(i.quantity, 0) AS quantity
@@ -94,7 +94,9 @@ export class ProductionService {
       await lockCompany(client, userId, companyId);
       await settleCompany(client, companyId);
       const ctx = await this.loadContext(client, companyId, buildingId, resourceSlug);
-      const q = this.quoteOrThrow(this.toCalc(ctx, quantity, quality, await companyMaxQuality(client, companyId)));
+      const q = this.quoteOrThrow(
+        this.toCalc(ctx, quantity, quality, await companyMaxQuality(client, companyId), await executiveBonusBp(client, companyId, 'producao')),
+      );
 
       // Reserva insumos (falha listando o que falta) e debita salários + custo de insumos.
       await debitMaterials(
@@ -195,7 +197,7 @@ export class ProductionService {
     };
   }
 
-  private toCalc(ctx: Contexto, quantity: number, quality: number, maxQuality: number): ProducaoCalc {
+  private toCalc(ctx: Contexto, quantity: number, quality: number, maxQuality: number, productionBonusBp: number): ProducaoCalc {
     const b = loadBalance().producao;
     return {
       quantity,
@@ -209,6 +211,7 @@ export class ProductionService {
       maxQuality,
       custoInsumosEmCaixa: b.custoInsumosEmCaixa,
       qualityCostBpPerLevel: loadBalance().pesquisa.custoAdicionalPorNivelBp,
+      productionBonusBp,
     };
   }
 
