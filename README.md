@@ -1,7 +1,7 @@
 # Império S.A.
 
 Jogo de navegador, multiplayer e persistente, de gestão de empresas em tempo real.
-Este README cobre as **Fases 1 a 8 (Fundação, Terrenos e construção, Produção, Mercado, Varejo NPC, Qualidade e pesquisa, Executivos e overhead, Finanças parciais)**. Veja `ROADMAP.md` e `DECISOES.md`.
+Este README cobre as **Fases 1 a 9 (Fundação, Terrenos e construção, Produção, Mercado, Varejo NPC, Qualidade e pesquisa, Executivos e overhead, Finanças parciais, Missões e leilões)**. Veja `ROADMAP.md` e `DECISOES.md`.
 
 ## Estrutura
 
@@ -182,8 +182,20 @@ Ambiente: `docker compose up --build` ou o modo local.
 - [ ] O relatório de 30 dias mostra as parcelas pagas como saídas.
 - [ ] Em 390 px, o formulário e os cartões de contrato cabem na tela.
 
+## Checklist de teste manual — Fase 9
+
+- [ ] Na tela "Missões e leilões", as seis missões aparecem como "Disponível" com progresso zero.
+- [ ] Aceitar "Primeira fazenda" muda o status para "Em andamento". Construir uma fazenda depois disso leva a barra a 1/1 e mostra "Resgatar recompensa".
+- [ ] Resgatar paga R$ 5 mil e o botão some. Recarregar a página não permite resgatar de novo.
+- [ ] Colocar um lote de alimentos em leilão tira o lote do estoque na hora e aparece em "Meus lotes" como "Aberto".
+- [ ] Um segundo jogador vê o leilão em "Leilões abertos", com o lance mínimo calculado (+5% sobre o lance atual).
+- [ ] Um lance abaixo do mínimo fica com o botão desabilitado. Um lance válido aparece como novo lance atual e o líder anterior recebe o dinheiro de volta.
+- [ ] Ao terminar o tempo, o comprador recebe o lote e o vendedor recebe o lance menos 3%. Em "Meus lotes", aparece o valor e a taxa.
+- [ ] Um leilão sem lances volta ao vendedor como "Sem lances".
+- [ ] Em 390 px, a lista de missões e os formulários de lance cabem na tela.
+
 ## Estado desta entrega
 
-- Testes automatizados: API 58 unitários + 94 e2e (incluindo concorrência em empresa, construção, upgrade, produção, mercado, varejo, pesquisa, executivos e finanças), web 5 unitários.
+- Testes automatizados: API 63 unitários + 104 e2e (incluindo concorrência em empresa, construção, upgrade, produção, mercado, varejo, pesquisa, executivos, finanças, missões e leilões), web 5 unitários.
 - Build do front e da API validados localmente.
 - Os Dockerfiles e o `docker-compose.yml` foram escritos, mas **não executados** ainda. Valide com `docker compose up --build`.

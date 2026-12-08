@@ -11,6 +11,7 @@ import { VarejoPage } from './pages/VarejoPage';
 import { PesquisaPage } from './pages/PesquisaPage';
 import { ExecutivosPage } from './pages/ExecutivosPage';
 import { FinancasPage } from './pages/FinancasPage';
+import { MissoesPage } from './pages/MissoesPage';
 
 export default function App() {
   return (
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="empresa/:companyId/pesquisa" element={<PesquisaPage />} />
         <Route path="empresa/:companyId/executivos" element={<ExecutivosPage />} />
         <Route path="empresa/:companyId/financas" element={<FinancasPage />} />
+        <Route path="empresa/:companyId/missoes" element={<MissoesPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

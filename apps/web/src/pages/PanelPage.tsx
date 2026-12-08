@@ -91,6 +91,13 @@ export function PanelPage() {
           <p className="font-semibold">Finanças →</p>
           <p className="mt-1 text-sm text-slate-600">Empréstimos, rating e relatório.</p>
         </Link>
+        <Link
+          to={`/empresa/${c.id}/missoes`}
+          className="block rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
+        >
+          <p className="font-semibold">Missões e leilões →</p>
+          <p className="mt-1 text-sm text-slate-600">Metas com recompensa e lotes no leilão do reino.</p>
+        </Link>
       </div>
 
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">

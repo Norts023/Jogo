@@ -30,7 +30,16 @@ export interface Balance {
   varejo: VarejoConfig;
   pesquisa: PesquisaConfig;
   financas: FinancasConfig;
+  leiloes: LeiloesConfig;
   kitInicial: Record<'tijolos' | 'tabuas' | 'concreto', number>;
+}
+
+/** Leilões entre jogadores. A taxa é a mesma do mercado (mercado.taxaTransacaoBp). */
+export interface LeiloesConfig {
+  duracaoMinimaHoras: number;
+  duracaoMaximaHoras: number;
+  quantidadeMaximaLote: number;
+  incrementoMinimoLanceBp: number; // lance mínimo acima do atual, em basis points (500 = 5%)
 }
 
 /** Finanças: empréstimo bancário, cobrança por período, inadimplência e rating. */

@@ -12,7 +12,7 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 | 6 | Qualidade e pesquisa | ✅ código e testes |
 | 7 | Executivos e overhead | ✅ código e testes |
 | 8 | Finanças: empréstimos (banco e P2P), rating, inadimplência, títulos, relatórios | ✅ parcial: banco, rating, inadimplência e relatório (P2P e títulos pendentes) |
-| 9 | Missões e leilões | ⬜ |
+| 9 | Missões e leilões | ✅ código e testes |
 | 10 | Social: ranking, conquistas, chat, notificações, enciclopédia | ⬜ |
 | 11 | Balanceamento: simulador de bots, painel admin, ajustes | ⬜ |
 | 12 | Polimento e deploy: carga, segurança, monitoramento | ⬜ |
@@ -135,3 +135,18 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 - Relatório sem balanço patrimonial, DRE ou fluxo de caixa por dia.
 - Telas de finanças não conferidas por screenshot em 390 px nesta entrega.
 
+
+## Fase 9 — o que entrou
+- Missões: seis missões seeded (construir fazenda e laboratório, produção de sementes, vitrine de alimentos no varejo, pesquisa controle-básico, caixa de 10 milhões). Progresso contado só depois de aceitar; resgate único que paga pelo ledger.
+- Leilões entre empresas no reino: lote reservado no estoque, lance mínimo de +5%, reembolso automático do líder superado, taxa de 3%, fechamento preguiçoso e devolução do lote quando não há lances.
+- Lances com travas ordenadas por empresa e 409 quando o líder mudou durante a espera.
+- Front: tela "Missões e leilões" com progresso, leilões abertos com prévia de lance mínimo, criação de lote e meus lotes. Link no painel.
+- Migração 009 e configuração `leiloes` em `balance.json`.
+- Testes: API 63 unitários (5 novos: status da missão, lance mínimo) + 104 e2e (10 novos: 5 de missões, 5 de leilões). Web 5 unitários.
+
+## Pendências conscientes da fase 9
+- Anti-sniping (prolongar leilão com lance no fim) e histórico de leilões fechados.
+- Missões dinâmicas, por evento ou com cadeias.
+- Contabilidade da taxa de leilão (hoje é destruída).
+- Telas de missões e leilões não conferidas por screenshot em 390 px.
+- Cenários de concorrência de leilão com mais de dois lances simultâneos e fechamento concorrente com lance ainda não cobertos por e2e.

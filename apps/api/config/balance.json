@@ -62,5 +62,11 @@
       "C": 200,
       "D": 400
     }
+  },
+  "leiloes": {
+    "duracaoMinimaHoras": 1,
+    "duracaoMaximaHoras": 72,
+    "quantidadeMaximaLote": 100000,
+    "incrementoMinimoLanceBp": 500
   }
 }

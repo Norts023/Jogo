@@ -156,3 +156,21 @@ Registro das decisões tomadas. Cada item: decisão, motivo e o que muda se for 
 - Os períodos vencidos são cobrados todos com o caixa do momento da liquidação, não com o caixa que existia em cada dia. É a mesma aproximação que o overhead usa.
 - A inadimplência não tem penalidade além do rating. Juros de mora, cobrança extra e bloqueios ficam para a fase 11.
 - O relatório é uma soma do ledger, sem balanço patrimonial, DRE ou títulos.
+
+## D-025 — Missões e leilões (fase 9)
+- **Missões medem progresso só depois de aceitas.** Ao aceitar, a empresa grava `accepted_at`. Todo progresso é contado a partir desse instante: construções, produção e saldo atual (no caso do caixa). Construir uma fazenda antes de aceitar a missão não conta. Isso evita que o jogador aceite uma missão já cumprida e resgate de graça.
+- **Progresso é derivado, não armazenado.** Cada consulta calcula o progresso pelo histórico (prédios, lotes de produção, pesquisas, ledger). Não há contador a manter sincronizado. O status (`disponivel`, `aceita`, `concluida`, `recebida`) vem de uma função pura (`missionStatus`).
+- **Resgate único.** `claimed_at` é gravado na mesma transação em que o crédito vai ao ledger (`recompensa_missao`). Um segundo resgate responde 409 e não paga de novo.
+- **Leilão reserva o lote.** Abrir um leilão tira o lote do estoque na hora (`debitMaterials`, motivo `leilao`), com o id do leilão como referência. Se ninguém der lance, o lote volta ao vendedor (`devolucao_leilao`, status `sem_lances`).
+- **Lance mínimo.** Sem lances, é o preço inicial. Com lances, é o lance atual mais 5% (`incrementoMinimoLanceBp = 500`), arredondado para cima. A regra está em `minNextBid`, testada em unidade.
+- **Lance é debitado na hora; o líder anterior é reembolsado** (`reembolso_lance`) na mesma transação. Assim o caixa do líder atual sempre reflete o lance e nunca fica dinheiro preso sem dono.
+- **Concorrência entre empresas.** Um lance trava as empresas envolvidas em ordem crescente de id (`SELECT … ORDER BY id FOR UPDATE`) antes de travar o leilão. Assim dois lances simultâneos não se deadlockam. Se o líder mudou enquanto o lance esperava o lock, o servidor responde 409 e o cliente tenta de novo; nenhum dinheiro é debitado no conflito.
+- **Fechamento preguiçoso.** Leilões vencidos são fechados ao listar o reino (`GET /auctions/:realm`) e antes de cada lance no reino. Cada leilão fecha numa transação separada, para que um erro num não trave os outros. A lista de lotes da própria empresa só lê o estado.
+- **Taxa de 3%** (`taxaTransacaoBp = 300`, a mesma do mercado) é descontada do valor que o vendedor recebe. O comprador paga o lance inteiro. A taxa não é creditada a ninguém: o dinheiro sai de circulação. O comprador recebe o lote com a qualidade do lote.
+- **Qualidade limitada à pesquisa.** Um lote só pode ter qualidade até a melhor pesquisa concluída da empresa, como no mercado.
+
+**Aproximações conscientes:**
+- A lista de leilões é pública dentro do reino, sem paginação além de 50 abertos. Filtros e histórico ficam para depois.
+- O lance mínimo não depende de tempo restante. Leilões com um lance no último minuto não ganham prazo extra (anti-sniping fica para a fase 11).
+- A taxa de 3% some da economia, sem conta de sistema que a receba. Isso mantém o caixa consistente com o ledger, mas não há como medir quanto a taxa rendeu. Uma conta de sistema fica para a fase 11.
+- Missões são um catálogo fixo de seis, criado por migração. Missões dinâmicas ou por evento não entram.
