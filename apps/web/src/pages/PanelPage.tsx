@@ -84,6 +84,13 @@ export function PanelPage() {
           <p className="font-semibold">Executivos e overhead →</p>
           <p className="mt-1 text-sm text-slate-600">Contrate diretores e veja os custos fixos.</p>
         </Link>
+        <Link
+          to={`/empresa/${c.id}/financas`}
+          className="block rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
+        >
+          <p className="font-semibold">Finanças →</p>
+          <p className="mt-1 text-sm text-slate-600">Empréstimos, rating e relatório.</p>
+        </Link>
       </div>
 
       <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">

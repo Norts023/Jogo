@@ -1,7 +1,7 @@
 # Império S.A.
 
 Jogo de navegador, multiplayer e persistente, de gestão de empresas em tempo real.
-Este README cobre as **Fases 1 a 7 (Fundação, Terrenos e construção, Produção, Mercado, Varejo NPC, Qualidade e pesquisa, Executivos e overhead)**. Veja `ROADMAP.md` e `DECISOES.md`.
+Este README cobre as **Fases 1 a 8 (Fundação, Terrenos e construção, Produção, Mercado, Varejo NPC, Qualidade e pesquisa, Executivos e overhead, Finanças parciais)**. Veja `ROADMAP.md` e `DECISOES.md`.
 
 ## Estrutura
 
@@ -171,8 +171,19 @@ Ambiente: `docker compose up --build` ou o modo local.
 - [ ] Demitir remove o bônus e o salário na hora.
 - [ ] Em 390 px, os cartões de cargo e o resumo cabem na tela.
 
+## Checklist de teste manual — Fase 8
+
+- [ ] Na tela "Finanças", o rating começa em C e o limite disponível é R$ 200 mil.
+- [ ] Pedir R$ 10.000 em 12x mostra a prévia do total com juros de 2% por parcela e a parcela. Depois de contratar, o caixa sobe pelo valor pedido.
+- [ ] Valor acima do disponível mostra "Acima do disponível" e o botão fica desabilitado.
+- [ ] Com caixa zerado, depois de alguns dias sem pagar, aparece "Em atraso" e o empréstimo vira "Inadimplente" no terceiro período seguido.
+- [ ] Com inadimplência, o rating vira D e o limite cai para R$ 50 mil.
+- [ ] Quitar um contrato sem atraso sobe o rating para B.
+- [ ] O relatório de 30 dias mostra as parcelas pagas como saídas.
+- [ ] Em 390 px, o formulário e os cartões de contrato cabem na tela.
+
 ## Estado desta entrega
 
-- Testes automatizados: API 52 unitários + 88 e2e (incluindo concorrência em empresa, construção, upgrade, produção, mercado, varejo, pesquisa e executivos), web 5 unitários.
+- Testes automatizados: API 58 unitários + 94 e2e (incluindo concorrência em empresa, construção, upgrade, produção, mercado, varejo, pesquisa, executivos e finanças), web 5 unitários.
 - Build do front e da API validados localmente.
 - Os Dockerfiles e o `docker-compose.yml` foram escritos, mas **não executados** ainda. Valide com `docker compose up --build`.

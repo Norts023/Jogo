@@ -29,7 +29,19 @@ export interface Balance {
   };
   varejo: VarejoConfig;
   pesquisa: PesquisaConfig;
+  financas: FinancasConfig;
   kitInicial: Record<'tijolos' | 'tabuas' | 'concreto', number>;
+}
+
+/** Finanças: empréstimo bancário, cobrança por período, inadimplência e rating. */
+export interface FinancasConfig {
+  periodoParcelaHoras: number;
+  parcelasMinimas: number;
+  parcelasMaximas: number;
+  valorMinimoEmprestimoCents: number;
+  periodosAtrasoParaInadimplencia: number;
+  limitePorRatingCents: Record<'A' | 'B' | 'C' | 'D' | 'E', number>;
+  taxaJurosPorParcelaBp: Record<'A' | 'B' | 'C' | 'D', number>;
 }
 
 /** Qualidade: custos e preços em basis points por nível de qualidade (1000 = 10%). */

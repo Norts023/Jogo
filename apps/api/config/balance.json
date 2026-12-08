@@ -42,5 +42,25 @@
   "pesquisa": {
     "custoAdicionalPorNivelBp": 1000,
     "premioPrecoPorNivelBp": 1000
+  },
+  "financas": {
+    "periodoParcelaHoras": 24,
+    "parcelasMinimas": 3,
+    "parcelasMaximas": 24,
+    "valorMinimoEmprestimoCents": 100000,
+    "periodosAtrasoParaInadimplencia": 3,
+    "limitePorRatingCents": {
+      "A": 100000000,
+      "B": 50000000,
+      "C": 20000000,
+      "D": 5000000,
+      "E": 0
+    },
+    "taxaJurosPorParcelaBp": {
+      "A": 100,
+      "B": 150,
+      "C": 200,
+      "D": 400
+    }
   }
 }

@@ -3,6 +3,7 @@ import { loadBalance } from '../config/balance';
 import { buildRetailParams, settleRetail as simulateRetail } from '../retail/retail.math';
 import { accrueOverhead, payOverhead } from '../executives/executives.math';
 import { creditInventoryById, creditMoney, debitMoney, executiveBonusBp } from './economy';
+import { collectPeriod, EstadoEmprestimo, ratingFor, Termos } from '../finance/finance.math';
 
 /**
  * Liquidação preguiçosa da empresa: aplica tudo que venceu desde a última vez.
@@ -11,7 +12,8 @@ import { creditInventoryById, creditMoney, debitMoney, executiveBonusBp } from '
  *   2. produção concluída entra no estoque;
  *   3. abundância de jazidas decai com o tempo;
  *   4. lojas vendem da prateleira para a demanda do varejo (em horas inteiras);
- *   5. pesquisa vencida vira concluída (libera qualidade).
+ *   5. pesquisa vencida vira concluída (libera qualidade);
+ *   6. empréstimos: parcelas vencidas são cobradas e o rating é atualizado.
  */
 export async function settleCompany(client: PoolClient, companyId: string): Promise<void> {
   await settleConstructions(client, companyId);
@@ -20,6 +22,7 @@ export async function settleCompany(client: PoolClient, companyId: string): Prom
   await settleAbundance(client, companyId);
   await settleRetail(client, companyId);
   await settleResearch(client, companyId);
+  await settleLoans(client, companyId);
 }
 
 /** Pesquisa cujo prazo venceu vira concluída. O limite de qualidade é derivado dela (companyMaxQuality). */
@@ -182,4 +185,92 @@ async function settleRetail(client: PoolClient, companyId: string): Promise<void
     revenueTotal += res.revenueCents;
   }
   if (revenueTotal > 0) await creditMoney(client, companyId, revenueTotal, 'venda_varejo', { lojas: rows.length });
+}
+
+interface LoanRow {
+  id: string;
+  installments: number;
+  total_cents: number;
+  installment_cents: number;
+  last_installment_cents: number;
+  scheduled: number;
+  balance_cents: number;
+  overdue_cents: number;
+  missed_periods: number;
+  defaulted: boolean;
+  ever_missed: boolean;
+  status: 'ativo' | 'quitado';
+  late_seconds: number;
+}
+
+/**
+ * Empréstimos: cobra cada período vencido desde o último acerto do contrato (um período por parcela).
+ * O caixa paga o vencido; o que falta vira atraso. Até 60 períodos por liquidação; o resto fica para a próxima.
+ * Depois atualiza o rating da empresa a partir do histórico de contratos.
+ */
+async function settleLoans(client: PoolClient, companyId: string): Promise<void> {
+  const cfg = loadBalance().financas;
+  const periodSeconds = cfg.periodoParcelaHoras * 3600;
+  const { rows: loans } = await client.query<LoanRow>(
+    `SELECT id, installments, total_cents, installment_cents, last_installment_cents, scheduled, balance_cents,
+            overdue_cents, missed_periods, defaulted, ever_missed, status,
+            EXTRACT(EPOCH FROM (now() - next_due_at)) AS late_seconds
+       FROM loans
+      WHERE company_id = $1 AND status = 'ativo' AND next_due_at <= now()
+      ORDER BY created_at, id FOR UPDATE`,
+    [companyId],
+  );
+  if (loans.length) {
+    let money = Number((await client.query<{ m: number }>('SELECT money_cents AS m FROM companies WHERE id = $1', [companyId])).rows[0].m);
+    for (const l of loans) {
+      const terms: Termos = {
+        total: Number(l.total_cents),
+        installment: Number(l.installment_cents),
+        last: Number(l.last_installment_cents),
+        installments: l.installments,
+      };
+      const periods = Math.min(60, Math.floor(Number(l.late_seconds) / periodSeconds) + 1);
+      let st: EstadoEmprestimo = {
+        balance: Number(l.balance_cents),
+        overdue: Number(l.overdue_cents),
+        scheduled: l.scheduled,
+        missed: l.missed_periods,
+        defaulted: l.defaulted,
+        everMissed: l.ever_missed,
+        status: l.status,
+      };
+      for (let i = 0; i < periods && st.status === 'ativo'; i++) {
+        const r = collectPeriod(st, terms, money, cfg.periodosAtrasoParaInadimplencia);
+        st = r.state;
+        if (r.paid > 0) {
+          await debitMoney(client, companyId, r.paid, 'parcela_emprestimo', { emprestimo: l.id });
+          money -= r.paid;
+        }
+      }
+      await client.query(
+        `UPDATE loans SET scheduled = $2, balance_cents = $3, overdue_cents = $4, missed_periods = $5,
+                defaulted = $6, ever_missed = $7, status = $8,
+                next_due_at = next_due_at + make_interval(hours => $9)
+          WHERE id = $1`,
+        [l.id, st.scheduled, st.balance, st.overdue, st.missed, st.defaulted, st.everMissed, st.status, periods * cfg.periodoParcelaHoras],
+      );
+    }
+  }
+  await updateRating(client, companyId);
+}
+
+/** Rating a partir do histórico de empréstimos. Persiste só se mudou. */
+async function updateRating(client: PoolClient, companyId: string): Promise<void> {
+  const { rows } = await client.query<{ defaults: number; paid_total: number; paid_clean: number }>(
+    `SELECT COUNT(*) FILTER (WHERE defaulted)::int AS defaults,
+            COUNT(*) FILTER (WHERE status = 'quitado')::int AS paid_total,
+            COUNT(*) FILTER (WHERE status = 'quitado' AND NOT ever_missed)::int AS paid_clean
+       FROM loans WHERE company_id = $1`,
+    [companyId],
+  );
+  const rating = ratingFor({ defaults: rows[0].defaults, paidTotal: rows[0].paid_total, paidClean: rows[0].paid_clean });
+  await client.query(
+    'UPDATE companies SET credit_rating = $2, updated_at = now() WHERE id = $1 AND credit_rating IS DISTINCT FROM $2',
+    [companyId, rating],
+  );
 }

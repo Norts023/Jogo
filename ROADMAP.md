@@ -11,7 +11,7 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 | 5 | Varejo NPC: lojas, demanda, saturação | ✅ código e testes |
 | 6 | Qualidade e pesquisa | ✅ código e testes |
 | 7 | Executivos e overhead | ✅ código e testes |
-| 8 | Finanças: empréstimos (banco e P2P), rating, inadimplência, títulos, relatórios | ⬜ |
+| 8 | Finanças: empréstimos (banco e P2P), rating, inadimplência, títulos, relatórios | ✅ parcial: banco, rating, inadimplência e relatório (P2P e títulos pendentes) |
 | 9 | Missões e leilões | ⬜ |
 | 10 | Social: ranking, conquistas, chat, notificações, enciclopédia | ⬜ |
 | 11 | Balanceamento: simulador de bots, painel admin, ajustes | ⬜ |
@@ -118,4 +118,20 @@ Legenda: ✅ concluída · 🔄 em andamento · ⬜ pendente
 - Custos de executivo e de contratação são calibração inicial; fase 11 ajusta.
 - Atraso de overhead ainda não tem juros nem consequência. A fase 8 (inadimplência) define isso.
 - Telas de executivos não conferidas por screenshot em 390 px nesta entrega.
+
+## Fase 8 — o que entrou
+- Empréstimo do banco NPC: 3 a 24 parcelas diárias, juros simples por parcela, limite pelo rating.
+- Cobrança por período no `settleCompany`, com atraso, vencido e inadimplência definitiva após 3 períodos seguidos.
+- Rating A a E derivado do histórico de contratos, gravado em `companies.credit_rating`.
+- Relatório de 30 dias do ledger por tipo de lançamento.
+- Front: tela "Finanças" com rating, limite e disponível, formulário com prévia de total e parcela, contratos e relatório.
+- Migração 008 e configuração `financas` em `balance.json`.
+- Testes: API 58 unitários (7 novos: rating, termos, cobrança por período) + 94 e2e (6 novos: contrato exato, validações, cobrança de dois períodos, inadimplência com rating D, quitação com rating B). Web 5 unitários.
+
+## Pendências conscientes da fase 8
+- **Empréstimo P2P (entre jogadores)** não entrou. Precisa de ofertas, aceite e garantia.
+- **Títulos (dívida emitida pela empresa)** não entraram.
+- Penalidades da inadimplência além do rating: juros de mora, cobrança extra, bloqueio de funções.
+- Relatório sem balanço patrimonial, DRE ou fluxo de caixa por dia.
+- Telas de finanças não conferidas por screenshot em 390 px nesta entrega.
 

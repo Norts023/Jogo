@@ -141,3 +141,18 @@ Registro das decisões tomadas. Cada item: decisão, motivo e o que muda se for 
 - Os bônus são de cargo fixo, sem nível de executivo. Um executivo mais experiente, com nível e custo crescentes, pode vir no balanceamento (fase 11).
 - O salário dos executivos e o custo de contratação são uma primeira calibração. Fase 11 ajusta com o simulador.
 - Após uma demissão, o bônus some na hora. Não há carência.
+
+## D-024 — Finanças: empréstimo bancário, cobrança e rating (fase 8)
+- **Escopo desta entrega:** empréstimo do banco NPC, cobrança por período, inadimplência, rating e relatório. **P2P e títulos ficam para depois** (ver pendências do roadmap); não entram nesta fase.
+- **Juros simples por parcela.** `total = principal + principal × taxaBp × parcelas / 10000`. Parcela = `ceil(total / parcelas)`. A última parcela fecha o total exato. A taxa depende do rating: A 1%, B 1,5%, C 2%, D 4% por parcela. Sem rating E, que não tem crédito.
+- **Parcelas diárias** (`periodoParcelaHoras = 24`), de 3 a 24 parcelas. Valor mínimo de R$ 1.000.
+- **Limite por rating.** A R$ 1 milhão, B R$ 500 mil, C R$ 200 mil, D R$ 50 mil, E zero. O limite vale para o **total do contrato** somado aos saldos em aberto, não só para o principal. Como o saldo inclui juros, um contrato em aberto reduz o limite disponível até ser pago.
+- **Cobrança preguiçosa por período.** Cada período vencido acrescenta a parcela ao *vencido* e tenta pagar com o caixa. Paga o que dá e o resto fica em aberto. Limite de 60 períodos por liquidação; o restante é cobrado na próxima.
+- **Inadimplência.** Três períodos seguidos com vencido em aberto viram **inadimplência definitiva** (`defaulted`). O contrato continua sendo cobrado até quitar, mas o histórico fica registrado.
+- **Rating derivado do histórico.** Sem histórico é C. Um quitado é B. Dois quitados sem nenhum atraso são A. Uma inadimplência é D; duas ou mais são E. O rating é gravado em `companies.credit_rating` a cada liquidação.
+- **Relatório de 30 dias.** Soma do ledger por tipo de lançamento, com entradas e saídas.
+
+**Aproximações conscientes:**
+- Os períodos vencidos são cobrados todos com o caixa do momento da liquidação, não com o caixa que existia em cada dia. É a mesma aproximação que o overhead usa.
+- A inadimplência não tem penalidade além do rating. Juros de mora, cobrança extra e bloqueios ficam para a fase 11.
+- O relatório é uma soma do ledger, sem balanço patrimonial, DRE ou títulos.
