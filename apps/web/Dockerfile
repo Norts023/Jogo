@@ -9,6 +9,9 @@ COPY apps/web apps/web
 RUN npm run build -w apps/web
 
 FROM nginx:1.27-alpine
-COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+# Padrões do compose; o Render sobrescreve PORT, API_SCHEME e API_HOST.
+ENV PORT=80 API_SCHEME=http API_HOST=api:3000
+# A imagem do nginx gera /etc/nginx/conf.d/default.conf a partir deste template.
+COPY apps/web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
 EXPOSE 80

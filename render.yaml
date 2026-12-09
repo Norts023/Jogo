@@ -1,0 +1,37 @@
+# Blueprint do Render: Postgres + API + front. Crie pelo painel: New → Blueprint → este repositório.
+services:
+  - type: web
+    name: imperio-api
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./apps/api/Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: imperio-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+
+  - type: web
+    name: imperio-web
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./apps/web/Dockerfile
+    envVars:
+      - key: API_SCHEME
+        value: https
+      - key: API_HOST
+        fromService:
+          type: web
+          name: imperio-api
+          property: host
+
+databases:
+  - name: imperio-db
+    databaseName: imperio
+    user: imperio
+    plan: free
